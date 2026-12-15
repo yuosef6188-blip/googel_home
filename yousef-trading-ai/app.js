@@ -55,15 +55,34 @@ function render(){
  $('marketCount').textContent=list.length+' جفت‌ارز';
  $('coinList').innerHTML=list.map(m=>{let p=+m.priceChangePercent;return '<div class="coin '+(m.symbol===st.symbol?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div><strong>'+esc(m.baseAsset)+'</strong><small>'+esc(m.symbol)+'</small></div><div class="coin-price">'+price(m.lastPrice)+' '+(m.quoteAsset||'USDT')+'<span class="coin-change '+(p>=0?'positive':'negative')+'">'+(p>=0?'+':'')+num(p)+'%</span></div></div>';}).join('')||'<div class="loading">ارزی پیدا نشد.</div>';
 }
+async function loadCoinbaseMarkets(){
+ const products=await getJson('https://api.exchange.coinbase.com/products');
+ const usd=products.filter(p=>p.status==='online'&&p.quote_currency==='USD'&&p.trading_disabled!==true).slice(0,90);
+ const results=[];
+ for(let i=0;i<usd.length;i+=8){
+  const batch=await Promise.allSettled(usd.slice(i,i+8).map(async p=>{
+   const s=await getJson('https://api.exchange.coinbase.com/products/'+encodeURIComponent(p.id)+'/stats');
+   const last=+s.last,open=+s.open;
+   return {symbol:p.id.replace('-',''),baseAsset:p.base_currency,quoteAsset:'USD',lastPrice:last,priceChangePercent:open?(last/open-1)*100:0,highPrice:+s.high,lowPrice:+s.low,quoteVolume:(+s.volume)*last,provider:'coinbase',pair:p.id};
+  }));
+  for(const x of batch)if(x.status==='fulfilled'&&x.value.lastPrice>0)results.push(x.value);
+ }
+ if(!results.length)throw Error('Coinbase returned no market stats');
+ return results.sort((a,b)=>b.quoteVolume-a.quoteVolume);
+}
 async function loadMarkets(){
  $('marketCount').textContent='در حال دریافت…';
  try{st.markets=await loadBinanceMarkets();st.provider='binance';}
  catch(binanceError){
-  console.warn('Binance endpoints unavailable; trying Kraken',binanceError);
+  console.warn('Binance unavailable; trying Kraken',binanceError);
   try{st.markets=await loadKrakenMarkets();st.provider='kraken';}
-  catch(krakenError){$('coinList').innerHTML='<div class="loading">اتصال به سرویس‌های داده برقرار نشد. شبکه یا محدودیت دسترسی API را بررسی کن.</div>';$('marketCount').textContent='خطای اتصال';show('داده بازار دریافت نشد؛ اتصال به Binance و Kraken در دسترس نیست.');console.error(krakenError);return;}
+  catch(krakenError){
+   console.warn('Kraken unavailable; trying Coinbase',krakenError);
+   try{st.markets=await loadCoinbaseMarkets();st.provider='coinbase';}
+   catch(coinbaseError){$('coinList').innerHTML='<div class="loading">اتصال به منابع داده برقرار نشد. خطای شبکه را در Console بررسی کن.</div>';$('marketCount').textContent='خطای اتصال';show('داده بازار از Binance، Kraken و Coinbase دریافت نشد.');console.error({binanceError,krakenError,coinbaseError});return;}
+  }
  }
- render();const m=st.markets.find(x=>x.symbol===st.symbol)||st.markets.find(x=>x.baseAsset==='BTC')||st.markets[0];if(m)setAsset(m);
+ render();const m=st.markets.find(x=>x.baseAsset==='BTC')||st.markets[0];if(m)setAsset(m);
  $('chartMessage').style.display='none';
 }
 const krakenIntervals={'1m':1,'5m':5,'15m':15,'1h':60,'4h':240,'1d':1440,'1w':10080};
@@ -74,19 +93,30 @@ async function loadKrakenChart(m){
  const key=Object.keys(j.result||{}).find(k=>k!=='last');if(!key)throw Error('No Kraken candle data');
  return j.result[key].map(k=>({time:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
 }
+async function loadCoinbaseChart(m){
+ const seconds={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':21600,'1d':86400,'1w':86400};
+ const granularity=seconds[st.tf]||3600;
+ const url='https://api.exchange.coinbase.com/products/'+encodeURIComponent(m.pair)+'/candles?granularity='+granularity;
+ const rows=await getJson(url);
+ return rows.reverse().map(k=>({time:+k[0],low:+k[1],high:+k[2],open:+k[3],close:+k[4]}));
+}
 async function loadChart(){
  if(st.busy||!st.market)return;st.busy=true;show('در حال دریافت کندل‌ها…');
  try{
   let data;
   if(st.market.provider==='kraken')data=await loadKrakenChart(st.market);
+  else if(st.market.provider==='coinbase')data=await loadCoinbaseChart(st.market);
   else{
    try{const rows=await binance('/klines?symbol='+encodeURIComponent(st.market.symbol)+'&interval='+st.tf+'&limit=500');data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));}
-   catch(e){const kr=st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='kraken');if(!kr)throw e;st.market=kr;data=await loadKrakenChart(kr);}
+   catch(e){
+    const alt=st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='kraken')||st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='coinbase');
+    if(!alt)throw e;st.market=alt;data=alt.provider==='kraken'?await loadKrakenChart(alt):await loadCoinbaseChart(alt);
+   }
   }
   st.data=data;if(!st.candles){chartInit();if(!st.candles)return;}
   st.candles.setData(st.data);indicators();st.chart.timeScale().fitContent();hide();
-  $('updatedAt').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' · '+(st.market.provider==='kraken'?'Kraken':'Binance');
- }catch(e){show('دریافت نمودار ناموفق بود. ممکن است API در شبکه فعلی مسدود باشد؛ دوباره تلاش کن.');console.error('Chart error:',e);}
+  $('updatedAt').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' · '+st.market.provider;
+ }catch(e){show('دریافت نمودار ناموفق بود؛ جزئیات خطا در Console ثبت شد.');console.error('Chart error:',e);}
  finally{st.busy=false;}
 }
 function reply(q){let s=q.toLowerCase();if(s.includes('rsi'))return 'RSI شاخص قدرت نسبی و ابزاری برای سنجش مومنتوم در بازه ۰ تا ۱۰۰ است. محدوده‌های بالای ۷۰ و زیر ۳۰ گاهی اشباع خرید و فروش تلقی می‌شوند، اما سیگنال قطعی نیستند.';if(s.includes('ema')||s.includes('sma'))return 'SMA میانگین ساده با وزن برابر برای داده‌هاست؛ EMA به قیمت‌های جدیدتر وزن بیشتری می‌دهد و سریع‌تر واکنش نشان می‌دهد. هیچ‌کدام آینده را تضمین نمی‌کنند.';if(s.includes('ریسک')||s.includes('risk'))return 'مدیریت ریسک یعنی پیش از معامله، زیان قابل‌قبول، اندازه موقعیت و نقطه خروج را مشخص کنی. از اهرم بالا و سرمایه‌ای که توان ازدست‌دادنش را نداری پرهیز کن.';if(s.includes('حمایت')||s.includes('مقاومت'))return 'حمایت محدوده‌ای است که تقاضا در آن افزایش یافته و مقاومت محدوده‌ای است که عرضه بیشتر شده است. این نواحی قطعی نیستند و بهتر است همراه حجم و روند بررسی شوند.';if(s.includes('کندل'))return 'هر کندل قیمت بازشدن، بسته‌شدن، بیشترین و کمترین را نشان می‌دهد. بدنه فاصله باز و بسته‌شدن و سایه‌ها محدوده بیشینه و کمینه‌اند.';return 'این نسخه هنوز به مدل زبانی متصل نیست. فعلاً می‌توانم درباره RSI، EMA، SMA، کندل‌ها، حمایت و مقاومت و مدیریت ریسک توضیحات آموزشی بدهم.';}
