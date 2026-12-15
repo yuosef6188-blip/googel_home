@@ -1,27 +1,94 @@
 (() => {
 'use strict';
-const $=id=>document.getElementById(id), API='https://api.binance.com/api/v3';
-const st={symbol:'BTCUSDT',tf:'1h',data:[],ema:true,sma:false,markets:[],busy:false,chart:null,candles:null,emaLine:null,smaLine:null};
+const $=id=>document.getElementById(id);
+const BINANCE_HOSTS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3'];
+const KRAKEN='https://api.kraken.com/0/public';
+const st={symbol:'BTCUSDT',tf:'1h',data:[],ema:true,sma:false,markets:[],busy:false,chart:null,candles:null,emaLine:null,smaLine:null,market:null,provider:''};
 const num=(v,d=2)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
 const price=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:Number(v)<1?8:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path){const r=await fetch(API+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+async function getJson(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r.json();}
+async function binance(path){let last;for(const host of BINANCE_HOSTS){try{return await getJson(host+path);}catch(e){last=e;}}throw last||Error('Binance unavailable');}
 function show(t){$('chartMessage').textContent=t;$('chartMessage').style.display='block';}
-function hide(){ $('chartMessage').style.display='none';}
+function hide(){$('chartMessage').style.display='none';}
 function chartInit(){
  const el=$('chart');if(!window.LightweightCharts){show('کتابخانه نمودار بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');return;}
  st.chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#0d1727'},textColor:'#91a4bd',fontFamily:'Vazirmatn,sans-serif'},grid:{vertLines:{color:'#1b2b40'},horzLines:{color:'#1b2b40'}},rightPriceScale:{borderColor:'#293b52'},timeScale:{borderColor:'#293b52',timeVisible:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
  st.candles=st.chart.addCandlestickSeries({upColor:'#25d6a2',downColor:'#ff667d',borderUpColor:'#25d6a2',borderDownColor:'#ff667d',wickUpColor:'#25d6a2',wickDownColor:'#ff667d'});
  st.emaLine=st.chart.addLineSeries({color:'#f4c95d',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
  st.smaLine=st.chart.addLineSeries({color:'#8d83ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
- new ResizeObserver(()=>st.chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);
+ if(window.ResizeObserver)new ResizeObserver(()=>st.chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);
 }
 function average(a,n,ema){if(a.length<n)return[];let out=[],v;if(ema){v=a.slice(0,n).reduce((s,x)=>s+x.close,0)/n;out.push({time:a[n-1].time,value:v});let k=2/(n+1);for(let i=n;i<a.length;i++){v=a[i].close*k+v*(1-k);out.push({time:a[i].time,value:v});}}else{let sum=0;for(let i=0;i<a.length;i++){sum+=a[i].close;if(i>=n)sum-=a[i-n].close;if(i>=n-1)out.push({time:a[i].time,value:sum/n});}}return out;}
-function indicators(){if(!st.data.length)return;st.emaLine.setData(st.ema?average(st.data,20,true):[]);st.smaLine.setData(st.sma?average(st.data,50,false):[]);}
-async function loadChart(){if(st.busy)return;st.busy=true;show('در حال دریافت کندل‌ها…');try{let rows=await api('/klines?symbol='+st.symbol+'&interval='+st.tf+'&limit=500');st.data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));if(!st.candles){chartInit();if(!st.candles)return;}st.candles.setData(st.data);indicators();st.chart.timeScale().fitContent();hide();$('updatedAt').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR');}catch(e){show('نمودار دریافت نشد؛ اتصال API یا محدودیت شبکه را بررسی کن.');console.error(e);}finally{st.busy=false;}}
-function choose(m){st.symbol=m.symbol;$('assetName').textContent=m.baseAsset||m.symbol;$('assetSymbol').textContent=m.symbol;$('assetPrice').textContent=price(m.lastPrice)+' USDT';let p=+m.priceChangePercent;$('assetChange').textContent=(p>=0?'+':'')+num(p)+'%';$('assetChange').className='change '+(p>=0?'positive':'negative');$('high24').textContent=price(m.highPrice);$('low24').textContent=price(m.lowPrice);$('volume24').textContent=num(+m.quoteVolume/1e6)+'M USDT';$('change24').textContent=(p>=0?'+':'')+num(p)+'%';$('change24').className=p>=0?'positive':'negative';document.querySelectorAll('.coin').forEach(x=>x.classList.toggle('selected',x.dataset.symbol===m.symbol));loadChart();}
-function render(){let q=$('coinSearch').value.toLowerCase().trim(),list=st.markets.filter(m=>m.symbol.toLowerCase().includes(q)||m.baseAsset.toLowerCase().includes(q)).slice(0,100);$('marketCount').textContent=list.length+' جفت‌ارز';$('coinList').innerHTML=list.map(m=>{let p=+m.priceChangePercent;return '<div class="coin '+(m.symbol===st.symbol?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div><strong>'+esc(m.baseAsset)+'</strong><small>'+esc(m.symbol)+'</small></div><div class="coin-price">'+price(m.lastPrice)+'<span class="coin-change '+(p>=0?'positive':'negative')+'">'+(p>=0?'+':'')+num(p)+'%</span></div></div>';}).join('')||'<div class="loading">ارزی پیدا نشد.</div>';}
-async function loadMarkets(){try{let z=await Promise.all([api('/ticker/24hr'),api('/exchangeInfo')]),valid=new Set(z[1].symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.isSpotTradingAllowed!==false).map(s=>s.symbol)),bases=new Map(z[1].symbols.map(s=>[s.symbol,s.baseAsset]));st.markets=z[0].filter(t=>valid.has(t.symbol)).map(t=>Object.assign({},t,{baseAsset:bases.get(t.symbol)})).sort((a,b)=>+b.quoteVolume- +a.quoteVolume);render();let m=st.markets.find(x=>x.symbol===st.symbol)||st.markets[0];if(m)choose(m);}catch(e){$('coinList').innerHTML='<div class="loading">داده بازار دریافت نشد؛ احتمالاً API در شبکه فعلی در دسترس نیست.</div>';$('marketCount').textContent='خطای اتصال';console.error(e);}}
+function indicators(){if(!st.data.length||!st.emaLine)return;st.emaLine.setData(st.ema?average(st.data,20,true):[]);st.smaLine.setData(st.sma?average(st.data,50,false):[]);}
+function setAsset(m){
+ st.market=m;st.symbol=m.symbol;$('assetName').textContent=m.baseAsset||m.symbol;$('assetSymbol').textContent=m.symbol;
+ $('assetPrice').textContent=price(m.lastPrice)+' '+(m.quoteAsset||'USDT');
+ const p=+m.priceChangePercent;$('assetChange').textContent=(p>=0?'+':'')+num(p)+'%';$('assetChange').className='change '+(p>=0?'positive':'negative');
+ $('high24').textContent=price(m.highPrice);$('low24').textContent=price(m.lowPrice);$('volume24').textContent=num(+m.quoteVolume/1e6)+'M '+(m.quoteAsset||'USDT');
+ $('change24').textContent=(p>=0?'+':'')+num(p)+'%';$('change24').className=p>=0?'positive':'negative';
+ document.querySelectorAll('.coin').forEach(x=>x.classList.toggle('selected',x.dataset.symbol===m.symbol));
+ $('updatedAt').textContent='منبع داده: '+(m.provider==='kraken'?'Kraken':'Binance')+' · '+new Date().toLocaleTimeString('fa-IR');
+ loadChart();
+}
+function choose(m){setAsset(m);}
+async function loadBinanceMarkets(){
+ const [ticks,info]=await Promise.all([binance('/ticker/24hr'),binance('/exchangeInfo')]);
+ const valid=new Map(info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.isSpotTradingAllowed!==false).map(s=>[s.symbol,s.baseAsset]));
+ return ticks.filter(t=>valid.has(t.symbol)).map(t=>({...t,baseAsset:valid.get(t.symbol),quoteAsset:'USDT',provider:'binance'})).sort((a,b)=>+b.quoteVolume- +a.quoteVolume);
+}
+function krakenBase(s){return s==='XBT'?'BTC':s==='XDG'?'DOGE':s;}
+async function loadKrakenMarkets(){
+ const [pairs,tickers]=await Promise.all([getJson(KRAKEN+'/AssetPairs'),getJson(KRAKEN+'/Ticker')]);
+ if(pairs.error?.length||tickers.error?.length)throw Error((pairs.error||tickers.error).join(', '));
+ const out=[];
+ for(const [key,t] of Object.entries(tickers.result||{})){
+  const meta=pairs.result?.[key];if(!meta||!meta.wsname||!meta.wsname.endsWith('/USD'))continue;
+  const base=krakenBase(meta.wsname.split('/')[0]);if(!base||!t.c||!t.o)continue;
+  const last=+t.c[0],open=+t.o,vol=+t.v[1];
+  out.push({symbol:base+'USD',baseAsset:base,quoteAsset:'USD',lastPrice:last,priceChangePercent:open?(last/open-1)*100:0,highPrice:+t.h[1],lowPrice:+t.l[1],quoteVolume:vol*last,provider:'kraken',pair:meta.altname||key});
+ }
+ return out.sort((a,b)=>b.quoteVolume-a.quoteVolume);
+}
+function render(){
+ const q=$('coinSearch').value.toLowerCase().trim(),list=st.markets.filter(m=>m.symbol.toLowerCase().includes(q)||m.baseAsset.toLowerCase().includes(q)).slice(0,120);
+ $('marketCount').textContent=list.length+' جفت‌ارز';
+ $('coinList').innerHTML=list.map(m=>{let p=+m.priceChangePercent;return '<div class="coin '+(m.symbol===st.symbol?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div><strong>'+esc(m.baseAsset)+'</strong><small>'+esc(m.symbol)+'</small></div><div class="coin-price">'+price(m.lastPrice)+' '+(m.quoteAsset||'USDT')+'<span class="coin-change '+(p>=0?'positive':'negative')+'">'+(p>=0?'+':'')+num(p)+'%</span></div></div>';}).join('')||'<div class="loading">ارزی پیدا نشد.</div>';
+}
+async function loadMarkets(){
+ $('marketCount').textContent='در حال دریافت…';
+ try{st.markets=await loadBinanceMarkets();st.provider='binance';}
+ catch(binanceError){
+  console.warn('Binance endpoints unavailable; trying Kraken',binanceError);
+  try{st.markets=await loadKrakenMarkets();st.provider='kraken';}
+  catch(krakenError){$('coinList').innerHTML='<div class="loading">اتصال به سرویس‌های داده برقرار نشد. شبکه یا محدودیت دسترسی API را بررسی کن.</div>';$('marketCount').textContent='خطای اتصال';show('داده بازار دریافت نشد؛ اتصال به Binance و Kraken در دسترس نیست.');console.error(krakenError);return;}
+ }
+ render();const m=st.markets.find(x=>x.symbol===st.symbol)||st.markets.find(x=>x.baseAsset==='BTC')||st.markets[0];if(m)setAsset(m);
+ $('chartMessage').style.display='none';
+}
+const krakenIntervals={'1m':1,'5m':5,'15m':15,'1h':60,'4h':240,'1d':1440,'1w':10080};
+async function loadKrakenChart(m){
+ const interval=krakenIntervals[st.tf]||60;
+ const j=await getJson(KRAKEN+'/OHLC?pair='+encodeURIComponent(m.pair)+'&interval='+interval);
+ if(j.error?.length)throw Error(j.error.join(', '));
+ const key=Object.keys(j.result||{}).find(k=>k!=='last');if(!key)throw Error('No Kraken candle data');
+ return j.result[key].map(k=>({time:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+}
+async function loadChart(){
+ if(st.busy||!st.market)return;st.busy=true;show('در حال دریافت کندل‌ها…');
+ try{
+  let data;
+  if(st.market.provider==='kraken')data=await loadKrakenChart(st.market);
+  else{
+   try{const rows=await binance('/klines?symbol='+encodeURIComponent(st.market.symbol)+'&interval='+st.tf+'&limit=500');data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));}
+   catch(e){const kr=st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='kraken');if(!kr)throw e;st.market=kr;data=await loadKrakenChart(kr);}
+  }
+  st.data=data;if(!st.candles){chartInit();if(!st.candles)return;}
+  st.candles.setData(st.data);indicators();st.chart.timeScale().fitContent();hide();
+  $('updatedAt').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' · '+(st.market.provider==='kraken'?'Kraken':'Binance');
+ }catch(e){show('دریافت نمودار ناموفق بود. ممکن است API در شبکه فعلی مسدود باشد؛ دوباره تلاش کن.');console.error('Chart error:',e);}
+ finally{st.busy=false;}
+}
 function reply(q){let s=q.toLowerCase();if(s.includes('rsi'))return 'RSI شاخص قدرت نسبی و ابزاری برای سنجش مومنتوم در بازه ۰ تا ۱۰۰ است. محدوده‌های بالای ۷۰ و زیر ۳۰ گاهی اشباع خرید و فروش تلقی می‌شوند، اما سیگنال قطعی نیستند.';if(s.includes('ema')||s.includes('sma'))return 'SMA میانگین ساده با وزن برابر برای داده‌هاست؛ EMA به قیمت‌های جدیدتر وزن بیشتری می‌دهد و سریع‌تر واکنش نشان می‌دهد. هیچ‌کدام آینده را تضمین نمی‌کنند.';if(s.includes('ریسک')||s.includes('risk'))return 'مدیریت ریسک یعنی پیش از معامله، زیان قابل‌قبول، اندازه موقعیت و نقطه خروج را مشخص کنی. از اهرم بالا و سرمایه‌ای که توان ازدست‌دادنش را نداری پرهیز کن.';if(s.includes('حمایت')||s.includes('مقاومت'))return 'حمایت محدوده‌ای است که تقاضا در آن افزایش یافته و مقاومت محدوده‌ای است که عرضه بیشتر شده است. این نواحی قطعی نیستند و بهتر است همراه حجم و روند بررسی شوند.';if(s.includes('کندل'))return 'هر کندل قیمت بازشدن، بسته‌شدن، بیشترین و کمترین را نشان می‌دهد. بدنه فاصله باز و بسته‌شدن و سایه‌ها محدوده بیشینه و کمینه‌اند.';return 'این نسخه هنوز به مدل زبانی متصل نیست. فعلاً می‌توانم درباره RSI، EMA، SMA، کندل‌ها، حمایت و مقاومت و مدیریت ریسک توضیحات آموزشی بدهم.';}
 function bubble(t,who){let d=document.createElement('div');d.className='bubble '+who;d.textContent=t;$('chatMessages').appendChild(d);$('chatMessages').scrollTop=$('chatMessages').scrollHeight;}
 $('coinSearch').addEventListener('input',render);
@@ -29,9 +96,9 @@ $('coinList').addEventListener('click',e=>{let r=e.target.closest('.coin');if(r)
 $('timeframes').addEventListener('click',e=>{let b=e.target.closest('button[data-tf]');if(!b)return;st.tf=b.dataset.tf;document.querySelectorAll('#timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart();});
 $('emaBtn').addEventListener('click',()=>{st.ema=!st.ema;$('emaBtn').classList.toggle('active',st.ema);indicators();});
 $('smaBtn').addEventListener('click',()=>{st.sma=!st.sma;$('smaBtn').classList.toggle('active',st.sma);indicators();});
-$('refreshBtn').addEventListener('click',()=>{loadMarkets();loadChart();});
+$('refreshBtn').addEventListener('click',()=>{loadMarkets();});
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();let q=$('chatInput').value.trim();if(!q)return;bubble(q,'user');$('chatInput').value='';setTimeout(()=>bubble(reply(q),'bot'),150);});
 document.querySelectorAll('.quick button').forEach(b=>b.addEventListener('click',()=>{$('chatInput').value=b.dataset.q;$('chatForm').requestSubmit();}));
 $('themeBtn').addEventListener('click',()=>{let light=document.body.classList.toggle('light');document.documentElement.style.setProperty('--bg',light?'#eaf0f7':'#080d17');document.documentElement.style.setProperty('--text',light?'#172337':'#e8f0fb');document.documentElement.style.setProperty('--line',light?'#d4deea':'#22334b');document.body.style.color=light?'#172337':'';});
-chartInit();loadMarkets();setInterval(()=>{if(st.markets.length)loadMarkets();},60000);setInterval(()=>{if(st.data.length)loadChart();},90000);
+chartInit();loadMarkets();setInterval(()=>{if(st.markets.length)loadMarkets();},60000);setInterval(()=>{if(st.market)loadChart();},90000);
 })();
