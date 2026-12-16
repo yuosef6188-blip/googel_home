@@ -96,7 +96,7 @@ body.soft-theme .coin-logo{background:#e8f4f4!important;color:#b78421!important}
 body.soft-theme .market-tab{color:#60798b!important}
 body.soft-theme .market-tab.active,body.soft-theme .market-tab:hover{color:#078b78!important;background:#dff7ef!important;border-color:#a8e3d3!important}
 body.soft-theme .market-action{background:#e0f8ef!important;border-color:#9bdcc8!important;color:#087f6c!important}
-body.soft-theme .positive{color:#079b70!important}.negative{color:#dc536d!important}
+body.soft-theme .positive{color:#079b70!important}body.soft-theme .negative{color:#dc536d!important}
 body.soft-theme .market-footer,body.soft-theme .market-disclaimer{color:#60798b!important}
 body.soft-theme .service-card{background:linear-gradient(145deg,#ffffff,#f0f9fb)!important;border-color:#cbdfe4!important;color:#183247!important;box-shadow:0 12px 32px #24556b0b!important}
 body.soft-theme .service-card p,body.soft-theme .service-card small{color:#60798b!important}
