@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const BINANCE_HOSTS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3'];
 const KRAKEN='https://api.kraken.com/0/public';
-const st={symbol:'BTCUSDT',tf:'1h',data:[],ema:true,sma:false,markets:[],busy:false,chart:null,candles:null,emaLine:null,smaLine:null,bbUpper:null,bbMiddle:null,bbLower:null,indicatorChart:null,indicatorLine:null,indicatorSignal:null,indicatorMode:'rsi',showRsi:false,showMacd:false,showBB:false,showVolume:true,market:null,provider:''};
+const st={symbol:'BTCUSDT',tf:'1h',data:[],ema:true,sma:false,markets:[],busy:false,chart:null,candles:null,emaLine:null,smaLine:null,bbUpper:null,bbMiddle:null,bbLower:null,volumeSeries:null,indicatorChart:null,indicatorLine:null,indicatorSignal:null,indicatorMode:'rsi',showRsi:false,showMacd:false,showBB:false,showVolume:true,market:null,provider:''};
 const num=(v,d=2)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
 const price=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:Number(v)<1?8:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,7 +14,7 @@ function hide(){$('chartMessage').style.display='none';}
 function chartInit(){
  const el=$('chart');if(!window.LightweightCharts){show('کتابخانه نمودار بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');return;}
  st.chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#0d1727'},textColor:'#91a4bd',fontFamily:'Vazirmatn,sans-serif'},grid:{vertLines:{color:'#1b2b40'},horzLines:{color:'#1b2b40'}},rightPriceScale:{borderColor:'#293b52'},timeScale:{borderColor:'#293b52',timeVisible:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
- st.candles=st.chart.addCandlestickSeries({upColor:'#25d6a2',downColor:'#ff667d',borderUpColor:'#25d6a2',borderDownColor:'#ff667d',wickUpColor:'#25d6a2',wickDownColor:'#ff667d'});
+ st.candles=st.chart.addCandlestickSeries({upColor:'#25d6a2',downColor:'#ff667d',borderUpColor:'#25d6a2',borderDownColor:'#ff667d',wickUpColor:'#25d6a2',wickDownColor:'#ff667d'});st.volumeSeries=st.chart.addHistogramSeries({priceScaleId:'volume',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});st.chart.priceScale('volume').applyOptions({scaleMargins:{top:0.82,bottom:0}});
  st.emaLine=st.chart.addLineSeries({color:'#f4c95d',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
  st.smaLine=st.chart.addLineSeries({color:'#8d83ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
  st.bbUpper=st.chart.addLineSeries({color:'#5c9dff',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});st.bbMiddle=st.chart.addLineSeries({color:'#5c9dff',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});st.bbLower=st.chart.addLineSeries({color:'#5c9dff',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
@@ -26,7 +26,7 @@ function average(a,n,ema){if(a.length<n)return[];let out=[],v;if(ema){v=a.slice(
 function calcRsi(data,n=14){let out=[],g=0,l=0;if(data.length<=n)return out;for(let i=1;i<=n;i++){let d=data[i].close-data[i-1].close;g+=Math.max(d,0);l+=Math.max(-d,0);}g/=n;l/=n;out.push({time:data[n].time,value:l===0?100:100-100/(1+g/l)});for(let i=n+1;i<data.length;i++){let d=data[i].close-data[i-1].close;g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out.push({time:data[i].time,value:l===0?100:100-100/(1+g/l)});}return out;}
 function calcMacd(data){const e12=average(data,12,true),e26=average(data,26,true),m=[];const map=new Map(e26.map(x=>[x.time,x.value]));for(const x of e12)if(map.has(x.time))m.push({time:x.time,value:x.value-map.get(x.time)});return m;}
 function calcBB(data,n=20){let up=[],mid=[],lo=[];for(let i=n-1;i<data.length;i++){const a=data.slice(i-n+1,i+1).map(x=>x.close),mean=a.reduce((s,x)=>s+x,0)/n,sd=Math.sqrt(a.reduce((s,x)=>s+(x-mean)**2,0)/n);mid.push({time:data[i].time,value:mean});up.push({time:data[i].time,value:mean+2*sd});lo.push({time:data[i].time,value:mean-2*sd});}return{up,mid,lo};}
-function indicators(){if(!st.data.length||!st.emaLine)return;st.emaLine.setData(st.ema?average(st.data,20,true):[]);st.smaLine.setData(st.sma?average(st.data,50,false):[]);const bb=calcBB(st.data);st.bbUpper.setData(st.showBB?bb.up:[]);st.bbMiddle.setData(st.showBB?bb.mid:[]);st.bbLower.setData(st.showBB?bb.lo:[]);if(st.showRsi){st.indicatorMode='rsi';st.indicatorLine.setData(calcRsi(st.data));st.indicatorSignal.setData([]);$('indicatorChart').style.display='block';}else if(st.showMacd){st.indicatorMode='macd';st.indicatorLine.setData(calcMacd(st.data));st.indicatorSignal.setData([]);$('indicatorChart').style.display='block';}else $('indicatorChart').style.display='none';}
+function indicators(){if(!st.data.length||!st.emaLine)return;st.volumeSeries.setData(st.showVolume?st.data.map((x,i)=>({time:x.time,value:x.volume||0,color:x.close>=x.open?'#25d6a277':'#ff667d77'})):[]);st.emaLine.setData(st.ema?average(st.data,20,true):[]);st.smaLine.setData(st.sma?average(st.data,50,false):[]);const bb=calcBB(st.data);st.bbUpper.setData(st.showBB?bb.up:[]);st.bbMiddle.setData(st.showBB?bb.mid:[]);st.bbLower.setData(st.showBB?bb.lo:[]);if(st.showRsi){st.indicatorMode='rsi';st.indicatorLine.setData(calcRsi(st.data));st.indicatorSignal.setData([]);$('indicatorChart').style.display='block';}else if(st.showMacd){st.indicatorMode='macd';st.indicatorLine.setData(calcMacd(st.data));st.indicatorSignal.setData([]);$('indicatorChart').style.display='block';}else $('indicatorChart').style.display='none';}
 function setAsset(m){
  st.market=m;st.symbol=m.symbol;$('assetName').textContent=m.baseAsset||m.symbol;$('assetSymbol').textContent=m.symbol;
  $('assetPrice').textContent=price(m.lastPrice)+' '+(m.quoteAsset||'USDT');
@@ -97,14 +97,14 @@ async function loadKrakenChart(m){
  const j=await getJson(KRAKEN+'/OHLC?pair='+encodeURIComponent(m.pair)+'&interval='+interval);
  if(j.error?.length)throw Error(j.error.join(', '));
  const key=Object.keys(j.result||{}).find(k=>k!=='last');if(!key)throw Error('No Kraken candle data');
- return j.result[key].map(k=>({time:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+ return j.result[key].map(k=>({time:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[6]}));
 }
 async function loadCoinbaseChart(m){
  const seconds={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':21600,'1d':86400,'1w':86400};
  const granularity=seconds[st.tf]||3600;
  const url='https://api.exchange.coinbase.com/products/'+encodeURIComponent(m.pair)+'/candles?granularity='+granularity;
  const rows=await getJson(url);
- return rows.reverse().map(k=>({time:+k[0],low:+k[1],high:+k[2],open:+k[3],close:+k[4]}));
+ return rows.reverse().map(k=>({time:+k[0],low:+k[1],high:+k[2],open:+k[3],close:+k[4],volume:+k[5]}));
 }
 async function loadChart(){
  if(st.busy||!st.market)return;st.busy=true;show('در حال دریافت کندل‌ها…');
@@ -113,7 +113,7 @@ async function loadChart(){
   if(st.market.provider==='kraken')data=await loadKrakenChart(st.market);
   else if(st.market.provider==='coinbase')data=await loadCoinbaseChart(st.market);
   else{
-   try{const rows=await binance('/klines?symbol='+encodeURIComponent(st.market.symbol)+'&interval='+st.tf+'&limit=500');data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));}
+   try{const rows=await binance('/klines?symbol='+encodeURIComponent(st.market.symbol)+'&interval='+st.tf+'&limit=500');data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));}
    catch(e){
     const alt=st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='kraken')||st.markets.find(x=>x.baseAsset===st.market.baseAsset&&x.provider==='coinbase');
     if(!alt)throw e;st.market=alt;data=alt.provider==='kraken'?await loadKrakenChart(alt):await loadCoinbaseChart(alt);
