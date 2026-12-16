@@ -125,7 +125,85 @@ function checkSession(){
  try{currentUser=JSON.parse(localStorage.getItem('nova-demo-session')||'null')}catch{currentUser=null}
  updateAccountUI();
 }
-$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
+
+/* Demo trading and wallet: virtual balances only, no real exchange connection */
+let tradeSide='buy';
+const DEMO_START_USDT=10000;
+function demoKey(){return 'nova-demo-ledger-'+(currentUser?.id||'guest')}
+function getLedger(){
+ try{
+  const x=JSON.parse(localStorage.getItem(demoKey())||'null');
+  return x&&x.balances?x:{balances:{USDT:DEMO_START_USDT},orders:[]};
+ }catch{return {balances:{USDT:DEMO_START_USDT},orders:[]}}
+}
+function saveLedger(x){localStorage.setItem(demoKey(),JSON.stringify(x))}
+function requireDemoAccount(){
+ if(currentUser)return true;
+ openAuth('login');
+ $('#authMessage').textContent='برای استفاده از امکانات آزمایشی، ابتدا حساب نمونه‌کار بسازید یا وارد شوید.';
+ return false;
+}
+function money(n){return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function openFeature(id){
+ if(!requireDemoAccount())return;
+ $('#tradeModal').classList.add('open');document.body.style.overflow='hidden';
+ $('#tradePanel').hidden=id!=='trade';$('#walletPanel').hidden=id!=='wallet';
+ $('#featureTitle').textContent=id==='trade'?'معامله آزمایشی':'کیف پول آزمایشی';
+ if(id==='trade'){populateTradeCoins();updateTradeQuote()}
+ else renderWallet();
+}
+function closeFeature(){$('#tradeModal').classList.remove('open');document.body.style.overflow=''}
+$('#openTrade').addEventListener('click',()=>openFeature('trade'));
+$('#openWallet').addEventListener('click',()=>openFeature('wallet'));
+$('#tradeModal').addEventListener('click',e=>{if(e.target.id==='tradeModal'||e.target.closest('[data-close-feature]'))closeFeature()});
+document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>{
+ tradeSide=b.dataset.side;document.querySelectorAll('[data-side]').forEach(x=>x.classList.toggle('active',x===b));updateTradeQuote();
+}));
+function populateTradeCoins(){
+ const select=$('#tradeCoin'),previous=select.value;
+ const list=markets.length?markets.slice(0,100):[{id:'bitcoin',symbol:'btc',name:'Bitcoin',current_price:0},{id:'ethereum',symbol:'eth',name:'Ethereum',current_price:0}];
+ select.innerHTML=list.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+' ('+esc(m.symbol.toUpperCase())+')</option>').join('');
+ if(list.some(m=>m.id===previous))select.value=previous;
+}
+function selectedTradeCoin(){return markets.find(m=>m.id===$('#tradeCoin').value)}
+function updateTradeQuote(){
+ const m=selectedTradeCoin(),amount=Number($('#tradeAmount').value||0),price=Number(m?.current_price||0),value=amount*price,fee=value*.001,total=tradeSide==='buy'?value+fee:value-fee;
+ $('#tradePrice').textContent=price?fmt(price):'قیمت در دسترس نیست';
+ $('#tradeValue').textContent=money(value);$('#tradeFee').textContent=money(fee);$('#tradeTotal').textContent=money(total);
+ $('#tradeHint').textContent=tradeSide==='buy'?'خرید با موجودی مجازی USDT انجام می‌شود.':'فروش از موجودی مجازی همین دارایی انجام می‌شود.';
+}
+$('#tradeCoin').addEventListener('change',updateTradeQuote);
+$('#tradeAmount').addEventListener('input',updateTradeQuote);
+$('#submitTrade').addEventListener('click',()=>{
+ if(!requireDemoAccount())return;
+ const m=selectedTradeCoin(),amount=Number($('#tradeAmount').value),price=Number(m?.current_price||0);
+ if(!m||!price)return alert('قیمت این دارایی در حال حاضر در دسترس نیست.');
+ if(!Number.isFinite(amount)||amount<=0)return alert('مقدار معتبر وارد کنید.');
+ const ledger=getLedger(),symbol=m.symbol.toUpperCase(),value=amount*price,fee=value*.001;
+ ledger.balances.USDT??=DEMO_START_USDT;ledger.balances[symbol]??=0;
+ if(tradeSide==='buy'){
+  if(ledger.balances.USDT<value+fee)return alert('موجودی مجازی USDT کافی نیست.');
+  ledger.balances.USDT-=value+fee;ledger.balances[symbol]+=amount;
+ }else{
+  if(ledger.balances[symbol]<amount)return alert('موجودی مجازی این ارز کافی نیست.');
+  ledger.balances[symbol]-=amount;ledger.balances.USDT+=value-fee;
+ }
+ ledger.orders.unshift({id:'NOVA-'+Date.now(),side:tradeSide,symbol,name:m.name,amount,price,value,fee,time:new Date().toISOString()});
+ ledger.orders=ledger.orders.slice(0,100);saveLedger(ledger);
+ $('#tradeAmount').value='';updateTradeQuote();
+ alert('معامله آزمایشی با موفقیت ثبت شد. هیچ دارایی واقعی منتقل نشده است.');
+});
+function renderWallet(){
+ const ledger=getLedger();let total=Number(ledger.balances.USDT||0);
+ const rows=Object.entries(ledger.balances).filter(([s,v])=>s!=='USDT'&&v>0).map(([s,v])=>{
+  const m=markets.find(x=>x.symbol.toUpperCase()===s),price=Number(m?.current_price||0);total+=v*price;
+  return '<div class="wallet-asset-row"><span><b>'+esc(s)+'</b><small>'+(m?esc(m.name):'دارایی آزمایشی')+'</small></span><strong>'+Number(v).toLocaleString('en-US',{maximumFractionDigits:8})+' '+esc(s)+'</strong><em>'+money(v*price)+'</em></div>';
+ });
+ $('#walletTotal').textContent=money(total);
+ $('#walletAssets').innerHTML='<div class="wallet-asset-row"><span><b>USDT</b><small>تتر مجازی</small></span><strong>'+Number(ledger.balances.USDT||0).toLocaleString('en-US',{maximumFractionDigits:2})+' USDT</strong><em>'+money(ledger.balances.USDT||0)+'</em></div>'+rows.join('')||'<p class="feature-hint">هنوز دارایی آزمایشی ندارید.</p>';
+ $('#walletHistory').innerHTML=ledger.orders.length?ledger.orders.slice(0,12).map(o=>'<div class="history-row"><span class="'+(o.side==='buy'?'positive':'negative')+'">'+(o.side==='buy'?'خرید':'فروش')+' '+esc(o.symbol)+'</span><span>'+Number(o.amount).toLocaleString('en-US',{maximumFractionDigits:8})+'</span><b>'+money(o.value)+'</b><small>'+new Date(o.time).toLocaleString('fa-IR')+'</small></div>').join(''):'<p class="feature-hint">هنوز معامله آزمایشی ثبت نشده است.</p>';
+}
+\n$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
 document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
 $('#themeBtn').addEventListener('click',()=>{document.body.classList.toggle('soft-theme');localStorage.setItem('nova-soft-theme',document.body.classList.contains('soft-theme')?'1':'0')});
 if(localStorage.getItem('nova-soft-theme')==='1')document.body.classList.add('soft-theme');
