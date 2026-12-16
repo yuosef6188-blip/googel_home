@@ -75,12 +75,15 @@ document.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click'
  $('#identity').placeholder=authChannel==='phone'?'مثلاً 09123456789':'name@example.com';
  $('#identity').value='';
 }));
+function normalizeDigits(value){
+ return String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
 function getDemoUsers(){try{return JSON.parse(localStorage.getItem('nova-demo-users')||'[]')}catch{return []}}
 function updateAccountUI(){
  const login=$('#loginBtn'),signup=$('#signupBtn');
  if(currentUser){
   login.textContent=currentUser.email||currentUser.phone||'حساب من';
-  login.onclick=()=>alert('حساب آزمایشی NOVA\\nشناسه: '+(currentUser.email||currentUser.phone)+'\\n\\nاین حساب فقط در حافظه همین مرورگر ذخیره شده است.');
+  login.onclick=()=>alert('حساب آزمایشی فعال است\\nشناسه: '+(currentUser.email||currentUser.phone)+'\\nوضعیت: تأیید قالب اطلاعات (بدون اثبات مالکیت)\\n\\nامکانات بازار و علاقه‌مندی‌ها در دسترس هستند. خریدوفروش و کیف پول واقعی در این نمونه‌کار فعال نیستند.');
   signup.textContent='خروج';signup.onclick=logout;
  }else{
   login.textContent='ورود';login.onclick=()=>openAuth('login');
@@ -91,26 +94,28 @@ $('#authForm').addEventListener('submit',e=>{
  e.preventDefault();
  const button=$('#authSubmit');button.disabled=true;
  try{
-  let identity=$('#identity').value.trim();
+  let identity=normalizeDigits($('#identity').value).trim();
   if(authChannel==='email'){
    identity=identity.toLowerCase();
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity))throw Error('یک آدرس ایمیل معتبر وارد کنید.');
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(identity))throw Error('آدرس ایمیل معتبر وارد کنید؛ مانند name@example.com');
   }else{
-   identity=identity.replace(/[\\s()-]/g,'');
-   if(!/^\\+?[0-9]{8,15}$/.test(identity))throw Error('شماره تلفن معتبر وارد کنید.');
+   identity=identity.replace(/[\s()-]/g,'');
+   if(/^09\d{9}$/.test(identity)) identity='+98'+identity.slice(1);
+   if(!/^\+[1-9]\d{7,14}$/.test(identity))throw Error('شماره را با کد کشور وارد کنید؛ برای ایران مانند 09123456789.');
   }
   const key=authChannel==='email'?'email':'phone';
   const users=getDemoUsers();
   const existing=users.find(u=>u[key]===identity);
-  if(authIntent==='signup'&&existing)throw Error('این شناسه قبلاً در این مرورگر ثبت شده است. وارد حساب شوید.');
+  if(authIntent==='signup'&&existing)throw Error('این شناسه قبلاً در این مرورگر ثبت شده است. از گزینه ورود استفاده کنید.');
   if(authIntent==='login'&&!existing)throw Error('حسابی با این مشخصات در این مرورگر پیدا نشد. ابتدا ثبت‌نام کنید.');
   if(authIntent==='signup'){
-   currentUser={id:'demo_'+Date.now(),email:key==='email'?identity:null,phone:key==='phone'?identity:null,createdAt:new Date().toISOString(),demo:true};
+   currentUser={id:'demo_'+Date.now(),email:key==='email'?identity:null,phone:key==='phone'?identity:null,createdAt:new Date().toISOString(),demo:true,formatChecked:true};
    users.push(currentUser);localStorage.setItem('nova-demo-users',JSON.stringify(users));
   }else currentUser=existing;
   localStorage.setItem('nova-demo-session',JSON.stringify(currentUser));
-  $('#authMessage').classList.remove('auth-error');closeAuth();updateAccountUI();
-  alert(authIntent==='signup'?'ثبت‌نام آزمایشی با موفقیت انجام شد.':'با موفقیت وارد حساب آزمایشی شدید.');
+  $('#authMessage').classList.remove('auth-error');
+  closeAuth();updateAccountUI();
+  alert('✓ اطلاعات از نظر قالب معتبر است.\\nحساب آزمایشی شما فعال شد.\\n\\nتوجه: بدون کد یا پیام تأیید، مالکیت شماره یا ایمیل اثبات نشده است.');
  }catch(err){
   $('#authMessage').textContent=err.message;$('#authMessage').classList.add('auth-error');
  }finally{button.disabled=false}
