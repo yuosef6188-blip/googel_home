@@ -3,6 +3,7 @@ services:
     name: nova-exchange
     runtime: node
     region: frankfurt
+    autoDeployTrigger: off
     plan: 0.5c-512mb
     buildCommand: npm install --prefix exchange-api
     startCommand: node exchange-api/server.js
