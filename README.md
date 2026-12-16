@@ -1,2 +1,23 @@
-# googel_home
-googel_home demo
+# NOVA Exchange
+
+نسخه وب NOVA به همراه API احراز هویت با Node.js در همین مخزن قرار دارد.
+
+## انتشار روی Render
+
+<a href="https://render.com/deploy?repo=https://github.com/yuosef6188-blip/googel_home"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render"></a>
+
+1. روی دکمه **Deploy to Render** بزن و وارد حساب Render شو.
+2. اگر خواست، حساب GitHub را متصل کن و دسترسی مخزن `yuosef6188-blip/googel_home` را بده.
+3. Blueprint را بررسی و Deploy کن.
+4. بعد از آماده‌شدن سرویس، آدرس `.onrender.com` را باز کن؛ این آدرس هم سایت و هم API را ارائه می‌کند.
+5. برای فعال شدن ورود با ایمیل، اطلاعات SMTP را در Environment سرویس وارد کن. برای پیامک، کلید و قالب Kavenegar را تنظیم کن.
+
+**توجه هزینه:** این Blueprint از سرویس پولی و دیسک پایدار استفاده می‌کند تا دیتابیس SQLite حفظ شود. قبل از تأیید نهایی، هزینه نمایش‌داده‌شده در Render را بررسی کن. اطلاعات محرمانه را فقط در Environment وارد کن، نه در GitHub.
+
+## وضعیت قابلیت‌ها
+- رابط وب فارسی و واکنش‌گرا: آماده
+- داده عمومی بازار و جست‌وجو/فیلتر: پیاده‌سازی شده؛ وابسته به دسترسی CoinGecko
+- ثبت‌نام و ورود OTP: کد سرور و فرانت‌اند آماده؛ پس از انتشار سرویس و تنظیم SMTP یا Kavenegar فعال می‌شود
+- کیف پول واقعی، واریز/برداشت، احراز هویت مالی و موتور معامله: هنوز پیاده‌سازی و ممیزی نشده‌اند؛ از این نسخه برای نگهداری پول یا معامله واقعی استفاده نکنید.
+
+راهنمای فنی: `exchange-api/README.md`
