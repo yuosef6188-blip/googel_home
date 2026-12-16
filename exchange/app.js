@@ -193,6 +193,21 @@ $('#submitTrade').addEventListener('click',()=>{
  $('#tradeAmount').value='';updateTradeQuote();
  alert('معامله آزمایشی با موفقیت ثبت شد. هیچ دارایی واقعی منتقل نشده است.');
 });
+function demoWalletMovement(kind){
+ if(!requireDemoAccount())return;
+ const raw=prompt(kind==='deposit'?'مبلغ افزایش موجودی آزمایشی به USDT را وارد کنید:':'مبلغ برداشت آزمایشی به USDT را وارد کنید:');
+ if(raw===null)return;
+ const amount=Number(normalizeDigits(raw).replace(/,/g,'').trim());
+ if(!Number.isFinite(amount)||amount<=0||amount>1000000)return alert('مبلغ معتبر بین ۰ تا ۱٬۰۰۰٬۰۰۰ وارد کنید.');
+ const ledger=getLedger();ledger.balances.USDT??=DEMO_START_USDT;
+ if(kind==='withdraw'&&ledger.balances.USDT<amount)return alert('موجودی مجازی USDT کافی نیست.');
+ ledger.balances.USDT+=kind==='deposit'?amount:-amount;
+ ledger.orders.unshift({id:'NOVA-'+Date.now(),side:kind==='deposit'?'deposit':'withdraw',symbol:'USDT',name:'USDT',amount,price:1,value:amount,fee:0,time:new Date().toISOString()});
+ ledger.orders=ledger.orders.slice(0,100);saveLedger(ledger);renderWallet();
+ alert(kind==='deposit'?'افزایش موجودی آزمایشی ثبت شد.':'برداشت آزمایشی ثبت شد. هیچ پول واقعی جابه‌جا نشده است.');
+}
+$('#demoDeposit').addEventListener('click',()=>demoWalletMovement('deposit'));
+$('#demoWithdraw').addEventListener('click',()=>demoWalletMovement('withdraw'));
 function renderWallet(){
  const ledger=getLedger();let total=Number(ledger.balances.USDT||0);
  const rows=Object.entries(ledger.balances).filter(([s,v])=>s!=='USDT'&&v>0).map(([s,v])=>{
@@ -201,7 +216,7 @@ function renderWallet(){
  });
  $('#walletTotal').textContent=money(total);
  $('#walletAssets').innerHTML='<div class="wallet-asset-row"><span><b>USDT</b><small>تتر مجازی</small></span><strong>'+Number(ledger.balances.USDT||0).toLocaleString('en-US',{maximumFractionDigits:2})+' USDT</strong><em>'+money(ledger.balances.USDT||0)+'</em></div>'+rows.join('')||'<p class="feature-hint">هنوز دارایی آزمایشی ندارید.</p>';
- $('#walletHistory').innerHTML=ledger.orders.length?ledger.orders.slice(0,12).map(o=>'<div class="history-row"><span class="'+(o.side==='buy'?'positive':'negative')+'">'+(o.side==='buy'?'خرید':'فروش')+' '+esc(o.symbol)+'</span><span>'+Number(o.amount).toLocaleString('en-US',{maximumFractionDigits:8})+'</span><b>'+money(o.value)+'</b><small>'+new Date(o.time).toLocaleString('fa-IR')+'</small></div>').join(''):'<p class="feature-hint">هنوز معامله آزمایشی ثبت نشده است.</p>';
+ $('#walletHistory').innerHTML=ledger.orders.length?ledger.orders.slice(0,12).map(o=>'<div class="history-row"><span class="'+(o.side==='buy'?'positive':'negative')+'">'+(o.side==='buy'?'خرید':o.side==='sell'?'فروش':o.side==='deposit'?'افزایش موجودی':'برداشت')+' '+esc(o.symbol)+'</span><span>'+Number(o.amount).toLocaleString('en-US',{maximumFractionDigits:8})+'</span><b>'+money(o.value)+'</b><small>'+new Date(o.time).toLocaleString('fa-IR')+'</small></div>').join(''):'<p class="feature-hint">هنوز معامله آزمایشی ثبت نشده است.</p>';
 }
 \n$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
 document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
