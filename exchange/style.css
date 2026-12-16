@@ -172,3 +172,26 @@ body.soft-theme .auth-modal{background:#fff!important;color:#183247!important}
 .wallet-actions{display:flex;gap:9px;margin-bottom:13px}
 .wallet-actions .btn{flex:1}
 @media(max-width:420px){.wallet-actions{flex-direction:column}}
+
+
+/* NOVA premium notification toasts */
+.nova-toast-host{position:fixed;z-index:99999;top:22px;left:22px;width:min(390px,calc(100vw - 32px));display:grid;gap:12px;pointer-events:none;direction:rtl;font-family:Vazirmatn, Tahoma, sans-serif}
+.nova-toast{position:relative;overflow:hidden;padding:15px 16px 17px;border:1px solid #dce9ec;border-radius:17px;background:rgba(255,255,255,.94);color:#183247;box-shadow:0 16px 48px rgba(20,54,70,.16),0 3px 12px rgba(20,54,70,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transform:translateX(-22px) scale(.97);transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
+.nova-toast.is-visible{opacity:1;transform:translateX(0) scale(1)}
+.nova-toast.is-leaving{opacity:0;transform:translateX(-16px) scale(.97)}
+.nova-toast-head{display:flex;align-items:center;gap:10px}
+.nova-toast-head strong{font-size:13px;font-weight:800;letter-spacing:-.2px}
+.nova-toast-icon{width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:9px;background:#e4f7ef;color:#07866f;font-size:15px;font-weight:900;box-shadow:0 0 0 4px rgba(8,153,119,.06)}
+.nova-toast-close{margin-right:auto;width:27px;height:27px;border:0;border-radius:8px;background:#f1f5f6;color:#6b8290;font-size:20px;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+.nova-toast-close:hover{background:#e5eef0;color:#183247}
+.nova-toast-message{margin:9px 2px 0 0;color:#587183;font-size:12px;line-height:1.95;white-space:pre-line;overflow-wrap:anywhere}
+.nova-toast-progress{position:absolute;bottom:0;right:0;height:3px;width:100%;background:linear-gradient(90deg,#24c7a0,#55a9e8);transform-origin:right;animation:novaToastTimer 4.2s linear forwards}
+.nova-toast-success{border-color:#bfe9d9}.nova-toast-success .nova-toast-icon{background:#e2f8ed;color:#07866f}
+.nova-toast-error{border-color:#f0cbd0}.nova-toast-error .nova-toast-icon{background:#fff0f1;color:#d34d66}
+.nova-toast-error .nova-toast-progress{background:linear-gradient(90deg,#e85d75,#f49a83)}
+.nova-toast-warning{border-color:#f0dfb8}.nova-toast-warning .nova-toast-icon{background:#fff6df;color:#a87918}
+.nova-toast-warning .nova-toast-progress{background:linear-gradient(90deg,#e8b94f,#f0d47a)}
+.nova-toast-info .nova-toast-icon{background:#e8f3ff;color:#347fbd}
+@keyframes novaToastTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:520px){.nova-toast-host{top:12px;left:16px;width:calc(100vw - 32px)}.nova-toast{padding:13px 14px 15px;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.nova-toast,.nova-toast-progress{transition:none!important;animation:none!important}}
