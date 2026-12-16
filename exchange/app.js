@@ -218,7 +218,7 @@ function renderWallet(){
  $('#walletAssets').innerHTML='<div class="wallet-asset-row"><span><b>USDT</b><small>تتر مجازی</small></span><strong>'+Number(ledger.balances.USDT||0).toLocaleString('en-US',{maximumFractionDigits:2})+' USDT</strong><em>'+money(ledger.balances.USDT||0)+'</em></div>'+rows.join('')||'<p class="feature-hint">هنوز دارایی آزمایشی ندارید.</p>';
  $('#walletHistory').innerHTML=ledger.orders.length?ledger.orders.slice(0,12).map(o=>'<div class="history-row"><span class="'+(o.side==='buy'?'positive':'negative')+'">'+(o.side==='buy'?'خرید':o.side==='sell'?'فروش':o.side==='deposit'?'افزایش موجودی':'برداشت')+' '+esc(o.symbol)+'</span><span>'+Number(o.amount).toLocaleString('en-US',{maximumFractionDigits:8})+'</span><b>'+money(o.value)+'</b><small>'+new Date(o.time).toLocaleString('fa-IR')+'</small></div>').join(''):'<p class="feature-hint">هنوز معامله آزمایشی ثبت نشده است.</p>';
 }
-\n$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
+$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
 document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
 $('#themeBtn').addEventListener('click',()=>{document.body.classList.toggle('soft-theme');localStorage.setItem('nova-soft-theme',document.body.classList.contains('soft-theme')?'1':'0')});
 if(localStorage.getItem('nova-soft-theme')==='1')document.body.classList.add('soft-theme');
