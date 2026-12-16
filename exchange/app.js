@@ -49,11 +49,16 @@ function showMarketDetail(m){
 $('#marketSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('#marketSearch').focus()}});
 function openAuth(intent='login'){
- authIntent=intent;authStep='identity';$('#modalTitle').textContent=intent==='signup'?'ایجاد حساب NOVA':'ورود به NOVA';
- $('#authMessage').textContent='برای دریافت کد تأیید، ایمیل یا شماره موبایل خود را وارد کنید.';
- $('#otpArea').hidden=true;$('#identity').disabled=false;$('#identity').required=true;$('#identity').value='';
- $('#authSubmit').textContent='ارسال کد تأیید';$('#authSubmit').disabled=false;$('#identity').focus();
- $('#authModal').classList.add('open');document.body.style.overflow='hidden';
+ authIntent=intent;authChannel='phone';
+ $('#modalTitle').textContent=intent==='signup'?'ایجاد حساب آزمایشی NOVA':'ورود به NOVA';
+ $('#authMessage').textContent='بدون کد فعال‌سازی؛ اطلاعات فقط در همین مرورگر ذخیره می‌شود و حساب واقعی نیست.';
+ $('#identity').disabled=false;$('#identity').required=true;$('#identity').value='';
+ $('#identityLabel').textContent='شماره موبایل';
+ $('#identity').type='tel';$('#identity').autocomplete='tel';$('#identity').placeholder='مثلاً 09123456789';
+ document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('active',x.dataset.method==='phone'));
+ $('#authSubmit').textContent=intent==='signup'?'ثبت‌نام و ادامه':'ورود';
+ $('#authSubmit').disabled=false;$('#authMessage').classList.remove('auth-error');
+ $('#authModal').classList.add('open');document.body.style.overflow='hidden';$('#identity').focus();
 }
 function closeAuth(){$('#authModal').classList.remove('open');document.body.style.overflow=''}
 $('#signupBtn').addEventListener('click',()=>openAuth('signup'));
@@ -62,45 +67,59 @@ $('#loginBtn').addEventListener('click',()=>openAuth('login'));
 $('#closeModal').addEventListener('click',closeAuth);
 $('#authModal').addEventListener('click',e=>{if(e.target.id==='authModal')closeAuth()});
 document.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click',()=>{
- authChannel=b.dataset.method;authStep='identity';
+ authChannel=b.dataset.method;
  document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('active',x===b));
  $('#identityLabel').textContent=authChannel==='phone'?'شماره موبایل':'آدرس ایمیل';
  $('#identity').type=authChannel==='phone'?'tel':'email';
  $('#identity').autocomplete=authChannel==='phone'?'tel':'email';
  $('#identity').placeholder=authChannel==='phone'?'مثلاً 09123456789':'name@example.com';
- $('#identity').value='';$('#otpArea').hidden=true;$('#identity').disabled=false;$('#identity').required=true;
- $('#authSubmit').textContent='ارسال کد تأیید';
- $('#authMessage').textContent='کد یک‌بارمصرف به این شناسه ارسال می‌شود؛ هرگز آن را در اختیار دیگران قرار ندهید.';
+ $('#identity').value='';
 }));
-async function api(path,body){
- const res=await fetch(API_BASE+'/api'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'include',body:body?JSON.stringify(body):undefined});
- const data=await res.json().catch(()=>({error:'پاسخ سرور قابل خواندن نیست.'}));
- if(!res.ok)throw Error(data.error||'درخواست ناموفق بود.');
- return data;
-}
-$('#authForm').addEventListener('submit',async e=>{
- e.preventDefault();const button=$('#authSubmit');button.disabled=true;
- try{
-  if(authStep==='identity'){
-   const identity=$('#identity').value.trim();
-   const data=await api('/auth/request-otp',{channel:authChannel,identity});
-   authStep='otp';$('#identity').disabled=true;$('#otpArea').hidden=false;$('#otpCode').required=true;$('#otpCode').focus();
-   button.textContent='تأیید و ورود';$('#authMessage').textContent=data.message||'اگر اطلاعات معتبر باشد، کد تأیید ارسال شده است.';
-  }else{
-   const identity=$('#identity').value.trim(),code=$('#otpCode').value.trim();
-   const data=await api('/auth/verify-otp',{channel:authChannel,identity,code});
-   currentUser=data.user;closeAuth();updateAccountUI();alert('ورود با موفقیت انجام شد.');
-  }
- }catch(err){$('#authMessage').textContent=err.message;$('#authMessage').classList.add('auth-error')}
- finally{button.disabled=false}
-});
+function getDemoUsers(){try{return JSON.parse(localStorage.getItem('nova-demo-users')||'[]')}catch{return []}}
 function updateAccountUI(){
  const login=$('#loginBtn'),signup=$('#signupBtn');
- if(currentUser){login.textContent=currentUser.email||currentUser.phone||'حساب من';login.onclick=()=>{alert('حساب کاربری\nشناسه: '+(currentUser.email||currentUser.phone)+'\n\nبخش کیف پول و معاملات پس از راه‌اندازی زیرساخت مالی فعال می‌شود.')};signup.textContent='خروج';signup.onclick=logout}
- else{login.textContent='ورود';login.onclick=()=>openAuth('login');signup.textContent='ایجاد حساب ←';signup.onclick=()=>openAuth('signup')}
+ if(currentUser){
+  login.textContent=currentUser.email||currentUser.phone||'حساب من';
+  login.onclick=()=>alert('حساب آزمایشی NOVA\\nشناسه: '+(currentUser.email||currentUser.phone)+'\\n\\nاین حساب فقط در حافظه همین مرورگر ذخیره شده است.');
+  signup.textContent='خروج';signup.onclick=logout;
+ }else{
+  login.textContent='ورود';login.onclick=()=>openAuth('login');
+  signup.textContent='ایجاد حساب ←';signup.onclick=()=>openAuth('signup');
+ }
 }
-async function logout(){try{await api('/auth/logout',{})}catch{}currentUser=null;updateAccountUI();alert('از حساب خارج شدید.')}
-async function checkSession(){try{const data=await api('/auth/me');currentUser=data.user;updateAccountUI()}catch{}}
+$('#authForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const button=$('#authSubmit');button.disabled=true;
+ try{
+  let identity=$('#identity').value.trim();
+  if(authChannel==='email'){
+   identity=identity.toLowerCase();
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity))throw Error('یک آدرس ایمیل معتبر وارد کنید.');
+  }else{
+   identity=identity.replace(/[\\s()-]/g,'');
+   if(!/^\\+?[0-9]{8,15}$/.test(identity))throw Error('شماره تلفن معتبر وارد کنید.');
+  }
+  const key=authChannel==='email'?'email':'phone';
+  const users=getDemoUsers();
+  const existing=users.find(u=>u[key]===identity);
+  if(authIntent==='signup'&&existing)throw Error('این شناسه قبلاً در این مرورگر ثبت شده است. وارد حساب شوید.');
+  if(authIntent==='login'&&!existing)throw Error('حسابی با این مشخصات در این مرورگر پیدا نشد. ابتدا ثبت‌نام کنید.');
+  if(authIntent==='signup'){
+   currentUser={id:'demo_'+Date.now(),email:key==='email'?identity:null,phone:key==='phone'?identity:null,createdAt:new Date().toISOString(),demo:true};
+   users.push(currentUser);localStorage.setItem('nova-demo-users',JSON.stringify(users));
+  }else currentUser=existing;
+  localStorage.setItem('nova-demo-session',JSON.stringify(currentUser));
+  $('#authMessage').classList.remove('auth-error');closeAuth();updateAccountUI();
+  alert(authIntent==='signup'?'ثبت‌نام آزمایشی با موفقیت انجام شد.':'با موفقیت وارد حساب آزمایشی شدید.');
+ }catch(err){
+  $('#authMessage').textContent=err.message;$('#authMessage').classList.add('auth-error');
+ }finally{button.disabled=false}
+});
+function logout(){currentUser=null;localStorage.removeItem('nova-demo-session');updateAccountUI();alert('از حساب آزمایشی خارج شدید.')}
+function checkSession(){
+ try{currentUser=JSON.parse(localStorage.getItem('nova-demo-session')||'null')}catch{currentUser=null}
+ updateAccountUI();
+}
 $('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
 document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
 $('#themeBtn').addEventListener('click',()=>{document.body.classList.toggle('soft-theme');localStorage.setItem('nova-soft-theme',document.body.classList.contains('soft-theme')?'1':'0')});
