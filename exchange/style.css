@@ -59,8 +59,8 @@ tbody tr:hover{background:#2a4262!important}
 
 /* NOVA cheerful light canvas */
 /* Light theme is opt-in; dark theme is the default. */
-body.soft-theme :root{--bg:#eaf8f5!important;--bg2:#e1f3f2!important;--panel:#ffffff!important;--panel2:#f4fbff!important;--line:#cfe4e5!important;--text:#183247!important;--muted:#60798b!important;--mint:#16a98d!important;--mint2:#0e927c!important;--gold:#d99b2b!important;--red:#e45e75!important;--shadow:0 18px 48px #24556b18!important}
-body.soft-theme html body{background:linear-gradient(135deg,#e9f8f4 0%,#edf6ff 48%,#f7f3ff 100%)!important;color:#183247!important}
+body.soft-theme{--bg:#eaf8f5!important;--bg2:#e1f3f2!important;--panel:#ffffff!important;--panel2:#f4fbff!important;--line:#cfe4e5!important;--text:#183247!important;--muted:#60798b!important;--mint:#16a98d!important;--mint2:#0e927c!important;--gold:#d99b2b!important;--red:#e45e75!important;--shadow:0 18px 48px #24556b18!important}
+html body.soft-theme{background:linear-gradient(135deg,#e9f8f4 0%,#edf6ff 48%,#f7f3ff 100%)!important;color:#183247!important}
 body.soft-theme .top-notice{background:#d9f3ec!important;color:#426477!important;border-bottom:1px solid #c8e8df!important}
 body.soft-theme .top-notice a{color:#087f70!important}
 body.soft-theme .header{background:#f8fffded!important;border-bottom:1px solid #cfe5df!important;box-shadow:0 5px 25px #275d5710!important}
