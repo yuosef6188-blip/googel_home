@@ -42,7 +42,7 @@ const mailer=process.env.SMTP_HOST?nodemailer.createTransport({
 }):null;
 
 app.set('trust proxy',1);
-app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));
+app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"],imgSrc:["'self'","data:","https://coin-images.coingecko.com","https://assets.coingecko.com"],connectSrc:["'self'","https://api.coingecko.com"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"]}}}));
 app.use(express.json({limit:'12kb'}));
 app.use(rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-7',legacyHeaders:false}));
 app.use((req,res,next)=>{
