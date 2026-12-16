@@ -249,9 +249,9 @@ function applyTheme(theme){
  document.body.classList.toggle('soft-theme',light);
  try{localStorage.setItem('nova-theme',light?'light':'dark')}catch(error){}
  if(themeButton){
-  themeButton.textContent=light?'☾':'☀';
-  themeButton.setAttribute('aria-label',light?'فعال‌کردن حالت تاریک':'فعال‌کردن حالت روشن');
-  themeButton.setAttribute('title',light?'حالت تاریک':'حالت روشن');
+  themeButton.textContent=light?'☀':'☾';
+  themeButton.setAttribute('aria-label',light?'حالت روشن':'حالت تاریک');
+  themeButton.setAttribute('title',light?'حالت روشن':'حالت تاریک');
  }
 }
 if(themeButton){
