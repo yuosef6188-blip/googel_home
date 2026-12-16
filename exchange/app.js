@@ -73,7 +73,6 @@ document.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click'
  $('#authMessage').textContent='کد یک‌بارمصرف به این شناسه ارسال می‌شود؛ هرگز آن را در اختیار دیگران قرار ندهید.';
 }));
 async function api(path,body){
- if(!API_BASE) throw Error('سرور ثبت‌نام هنوز به سایت متصل نشده است. ابتدا API را روی هاست Node.js منتشر و آدرس آن را در NOVA_API_BASE قرار دهید.');
  const res=await fetch(API_BASE+'/api'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'include',body:body?JSON.stringify(body):undefined});
  const data=await res.json().catch(()=>({error:'پاسخ سرور قابل خواندن نیست.'}));
  if(!res.ok)throw Error(data.error||'درخواست ناموفق بود.');
