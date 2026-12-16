@@ -6,6 +6,7 @@ const nodemailer=require('nodemailer');
 const Database=require('better-sqlite3');
 const crypto=require('crypto');
 const jwt=require('jsonwebtoken');
+const path=require('path');
 
 const app=express();
 const PORT=Number(process.env.PORT||3000);
@@ -115,7 +116,7 @@ app.post('/api/auth/verify-otp',(req,res)=>{
   else db.prepare('INSERT INTO users(phone,verified_at,created_at) VALUES(?,?,?) ON CONFLICT(phone) DO UPDATE SET verified_at=excluded.verified_at').run(identity,now,now);
   const user=channel==='email'?db.prepare('SELECT id,email,phone,created_at FROM users WHERE email=?').get(identity):db.prepare('SELECT id,email,phone,created_at FROM users WHERE phone=?').get(identity);
   const token=jwt.sign({sub:String(user.id)},process.env.JWT_SECRET,{expiresIn:'7d',issuer:'nova-exchange'});
-  res.cookie('nova_session',token,{httpOnly:true,secure:production,sameSite:production?'none':'lax',maxAge:7*24*60*60*1000,path:'/'});
+  res.cookie('nova_session',token,{httpOnly:true,secure:production,sameSite:'lax',maxAge:7*24*60*60*1000,path:'/'});
   res.json({ok:true,user});
  }catch(e){res.status(400).json({error:'تأیید کد انجام نشد.'});}
 });
@@ -123,7 +124,10 @@ function auth(req,res,next){
  try{const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('nova_session='))?.split('=').slice(1).join('=');if(!token) throw Error();req.user=jwt.verify(decodeURIComponent(token),process.env.JWT_SECRET,{issuer:'nova-exchange'});next();}catch{return res.status(401).json({error:'ابتدا وارد حساب شوید.'});}
 }
 app.get('/api/auth/me',auth,(req,res)=>{const user=db.prepare('SELECT id,email,phone,created_at FROM users WHERE id=?').get(Number(req.user.sub));if(!user)return res.sendStatus(401);res.json({user});});
-app.post('/api/auth/logout',(req,res)=>res.clearCookie('nova_session',{httpOnly:true,secure:production,sameSite:production?'none':'lax',path:'/'}).json({ok:true}));
+app.post('/api/auth/logout',(req,res)=>res.clearCookie('nova_session',{httpOnly:true,secure:production,sameSite:'lax',path:'/'}).json({ok:true}));
 app.get('/api/health',(_req,res)=>res.json({ok:true,service:'NOVA API'}));
+// Serve the NOVA web app from the same origin as its API. This avoids third-party-cookie restrictions.
+app.use(express.static(path.join(__dirname,'..','exchange'),{index:'index.html',maxAge:production?'1h':0}));
+app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'..','exchange','index.html')));
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'خطای داخلی سرور.'});});
 app.listen(PORT,()=>console.log('NOVA API listening on '+PORT));
