@@ -1,0 +1,10 @@
+# Secrets and local runtime data
+.env
+.env.*
+!.env.example
+node_modules/
+**/node_modules/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
