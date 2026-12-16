@@ -243,15 +243,24 @@ function renderWallet(){
 }
 $('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
 document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
-const themeButton=$('#themeBtn');
+const themeButton=document.getElementById('themeBtn');
 function applyTheme(theme){
  const light=theme==='light';
  document.body.classList.toggle('soft-theme',light);
- localStorage.setItem('nova-theme',light?'light':'dark');
- themeButton.textContent=light?'☾':'☀';
- themeButton.setAttribute('aria-label',light?'فعال‌کردن حالت تاریک':'فعال‌کردن حالت روشن');
- themeButton.setAttribute('title',light?'حالت تاریک':'حالت روشن');
+ try{localStorage.setItem('nova-theme',light?'light':'dark')}catch(error){}
+ if(themeButton){
+  themeButton.textContent=light?'☾':'☀';
+  themeButton.setAttribute('aria-label',light?'فعال‌کردن حالت تاریک':'فعال‌کردن حالت روشن');
+  themeButton.setAttribute('title',light?'حالت تاریک':'حالت روشن');
+ }
 }
-themeButton.addEventListener('click',()=>applyTheme(document.body.classList.contains('soft-theme')?'dark':'light'));
-applyTheme(localStorage.getItem('nova-theme')==='light'?'light':'dark');
+if(themeButton){
+ themeButton.addEventListener('click',()=>{
+  const next=document.body.classList.contains('soft-theme')?'dark':'light';
+  applyTheme(next);
+ });
+ let savedTheme='dark';
+ try{savedTheme=localStorage.getItem('nova-theme')||'dark'}catch(error){}
+ applyTheme(savedTheme);
+}
 checkSession();load(true);
