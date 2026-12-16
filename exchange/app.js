@@ -1,5 +1,108 @@
-const $=s=>document.querySelector(s);let markets=[],page=1,filter='all',loading=false;const favorites=new Set(JSON.parse(localStorage.getItem('nova-favorites')||'[]'));const fmt=n=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:n<1?6:2});const compact=n=>n==null?'—':'$'+Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render(){const q=$('#marketSearch').value.trim().toLowerCase();let rows=markets.filter(m=>(m.name+' '+m.symbol).toLowerCase().includes(q));if(filter==='gainers')rows=rows.filter(m=>(m.price_change_percentage_24h||0)>0).sort((a,b)=>b.price_change_percentage_24h-a.price_change_percentage_24h);if(filter==='losers')rows=rows.filter(m=>(m.price_change_percentage_24h||0)<0).sort((a,b)=>a.price_change_percentage_24h-b.price_change_percentage_24h);if(filter==='favorites')rows=rows.filter(m=>favorites.has(m.id));$('#marketRows').innerHTML=rows.map(m=>{const c=Number(m.price_change_percentage_24h||0);return '<tr><td><div class="coin-cell"><button class="fav-btn '+(favorites.has(m.id)?'on':'')+'" data-fav="'+esc(m.id)+'" aria-label="افزودن به علاقه‌مندی‌ها">'+(favorites.has(m.id)?'★':'☆')+'</button><span class="coin-logo">'+(m.image?'<img src="'+esc(m.image)+'" loading="lazy" alt="">':esc(m.symbol.slice(0,1).toUpperCase()))+'</span><span><b>'+esc(m.name)+'</b><small>'+esc(m.symbol.toUpperCase())+'</small></span></div></td><td dir="ltr">'+fmt(m.current_price)+'</td><td class="'+(c>=0?'positive':'negative')+'">'+(c>0?'+':'')+c.toFixed(2)+'%</td><td dir="ltr">'+compact(m.market_cap)+'</td><td dir="ltr">'+compact(m.total_volume)+'</td><td><button class="market-action" data-detail="'+esc(m.symbol.toUpperCase())+'">مشاهده</button></td></tr>'}).join('')||'<tr><td colspan="6" class="loading-cell">موردی پیدا نشد.</td></tr>';$('#marketCount').textContent='نمایش '+rows.length+' مورد از '+markets.length+' دارایی دریافت‌شده';const btc=markets.find(x=>x.id==='bitcoin'),eth=markets.find(x=>x.id==='ethereum'),sol=markets.find(x=>x.id==='solana');if(btc){$('#heroBtcPrice').textContent=fmt(btc.current_price);$('#heroBtcChange').textContent=(btc.price_change_percentage_24h>0?'+':'')+Number(btc.price_change_percentage_24h||0).toFixed(2)+'%';$('#heroBtcChange').style.color=btc.price_change_percentage_24h>=0?'var(--mint)':'var(--red)';$('#miniBtc').textContent=fmt(btc.current_price)}if(eth)$('#miniEth').textContent=fmt(eth.current_price);if(sol)$('#miniSol').textContent=fmt(sol.current_price)}
-async function load(reset=false){if(loading)return;loading=true;$('#loadMore').disabled=true;$('#loadMore').textContent='در حال دریافت…';$('#marketStatus').classList.remove('error');$('#marketStatus').innerHTML='<i></i> در حال دریافت داده بازار';try{if(reset){page=1;markets=[]}const res=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page='+page+'&sparkline=false&price_change_percentage=24h',{headers:{accept:'application/json'}});if(!res.ok)throw Error('Market API '+res.status);const data=await res.json();if(!Array.isArray(data))throw Error('Invalid market data');markets=reset?data:markets.concat(data);page++;$('#marketStatus').innerHTML='<i></i> داده بازار بروزرسانی شد';render()}catch(err){$('#marketStatus').classList.add('error');$('#marketStatus').innerHTML='<i></i> اتصال به منبع داده برقرار نشد';$('#marketRows').innerHTML='<tr><td colspan="6" class="loading-cell">دریافت اطلاعات بازار ناموفق بود. اتصال اینترنت یا محدودیت سرویس داده را بررسی کن و دوباره تلاش کن.</td></tr>';$('#marketCount').textContent='داده زنده در دسترس نیست';$('#heroBtcPrice').textContent='—';$('#heroBtcChange').textContent='—'}finally{loading=false;$('#loadMore').disabled=false;$('#loadMore').textContent='نمایش دارایی‌های بیشتر ↓'}}
-$('#marketSearch').addEventListener('input',render);$('#loadMore').addEventListener('click',()=>load());$('#refreshMarkets').addEventListener('click',()=>load(true));document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));$('#marketRows').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){favorites.has(f.dataset.fav)?favorites.delete(f.dataset.fav):favorites.add(f.dataset.fav);localStorage.setItem('nova-favorites',JSON.stringify([...favorites]));render()}const d=e.target.closest('[data-detail]');if(d)openAuth('جزئیات بازار '+d.dataset.detail)});$('#marketSearch').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.value='',render()});document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('#marketSearch').focus()}});
-function openAuth(title){$('#modalTitle').textContent=title;$('#authModal').classList.add('open');document.body.style.overflow='hidden'}function closeAuth(){$('#authModal').classList.remove('open');document.body.style.overflow=''}$('#signupBtn').addEventListener('click',()=>openAuth('ایجاد حساب NOVA'));$('#heroSignup').addEventListener('click',()=>openAuth('شروع با NOVA'));$('#loginBtn').addEventListener('click',()=>openAuth('ورود به NOVA'));$('#closeModal').addEventListener('click',closeAuth);$('#authModal').addEventListener('click',e=>{if(e.target.id==='authModal')closeAuth()});let method='phone';document.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click',()=>{method=b.dataset.method;document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('active',x===b));$('#identityLabel').textContent=method==='phone'?'شماره موبایل':'آدرس ایمیل';$('#identity').type=method==='phone'?'tel':'email';$('#identity').placeholder=method==='phone'?'مثلاً 09123456789':'name@example.com';$('#identity').value=''}));$('#authForm').addEventListener('submit',e=>{e.preventDefault();$('#authMessage').textContent='این نسخه آزمایشی است؛ کد تأیید ارسال یا اطلاعات شما ذخیره نشد.'});$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));$('#themeBtn').addEventListener('click',()=>document.body.classList.toggle('soft-theme'));load(true);
+const $=s=>document.querySelector(s);
+let markets=[],page=1,filter='all',loading=false,authChannel='phone',authStep='identity',authIntent='login',currentUser=null;
+const API_BASE=(window.NOVA_API_BASE||'').replace(/\/$/,'');
+const favorites=new Set(JSON.parse(localStorage.getItem('nova-favorites')||'[]'));
+const fmt=n=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:n<1?6:2});
+const compact=n=>n==null?'—':'$'+Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(message,error=false){const el=$('#marketStatus');el.classList.toggle('error',error);el.innerHTML='<i></i> '+esc(message)}
+function render(){
+ const q=$('#marketSearch').value.trim().toLowerCase();
+ let rows=markets.filter(m=>(m.name+' '+m.symbol).toLowerCase().includes(q));
+ if(filter==='gainers')rows=rows.filter(m=>(m.price_change_percentage_24h||0)>0).sort((a,b)=>b.price_change_percentage_24h-a.price_change_percentage_24h);
+ if(filter==='losers')rows=rows.filter(m=>(m.price_change_percentage_24h||0)<0).sort((a,b)=>a.price_change_percentage_24h-b.price_change_percentage_24h);
+ if(filter==='favorites')rows=rows.filter(m=>favorites.has(m.id));
+ $('#marketRows').innerHTML=rows.map(m=>{const c=Number(m.price_change_percentage_24h||0);return '<tr><td><div class="coin-cell"><button class="fav-btn '+(favorites.has(m.id)?'on':'')+'" data-fav="'+esc(m.id)+'" aria-label="افزودن به علاقه‌مندی‌ها">'+(favorites.has(m.id)?'★':'☆')+'</button><span class="coin-logo">'+(m.image?'<img src="'+esc(m.image)+'" loading="lazy" alt="">':esc(m.symbol.slice(0,1).toUpperCase()))+'</span><span><b>'+esc(m.name)+'</b><small>'+esc(m.symbol.toUpperCase())+'</small></span></div></td><td dir="ltr">'+fmt(m.current_price)+'</td><td class="'+(c>=0?'positive':'negative')+'">'+(c>0?'+':'')+c.toFixed(2)+'%</td><td dir="ltr">'+compact(m.market_cap)+'</td><td dir="ltr">'+compact(m.total_volume)+'</td><td><button class="market-action" data-detail="'+esc(m.id)+'">جزئیات</button></td></tr>'}).join('')||'<tr><td colspan="6" class="loading-cell">موردی پیدا نشد.</td></tr>';
+ $('#marketCount').textContent='نمایش '+rows.length+' مورد از '+markets.length+' دارایی دریافت‌شده';
+ const btc=markets.find(x=>x.id==='bitcoin'),eth=markets.find(x=>x.id==='ethereum'),sol=markets.find(x=>x.id==='solana');
+ if(btc){$('#heroBtcPrice').textContent=fmt(btc.current_price);$('#heroBtcChange').textContent=(btc.price_change_percentage_24h>0?'+':'')+Number(btc.price_change_percentage_24h||0).toFixed(2)+'%';$('#heroBtcChange').style.color=btc.price_change_percentage_24h>=0?'var(--mint)':'var(--red)';$('#miniBtc').textContent=fmt(btc.current_price)}
+ if(eth)$('#miniEth').textContent=fmt(eth.current_price);if(sol)$('#miniSol').textContent=fmt(sol.current_price);
+}
+async function load(reset=false){
+ if(loading)return;loading=true;$('#loadMore').disabled=true;$('#loadMore').textContent='در حال دریافت…';setStatus('در حال دریافت داده بازار');
+ try{
+  if(reset){page=1;markets=[]}
+  const res=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page='+page+'&sparkline=false&price_change_percentage=24h',{headers:{accept:'application/json'}});
+  if(!res.ok)throw Error('Market API '+res.status);
+  const data=await res.json();if(!Array.isArray(data))throw Error('Invalid market data');
+  markets=reset?data:markets.concat(data);page++;setStatus('داده بازار بروزرسانی شد');render();
+ }catch(err){
+  setStatus('اتصال به منبع داده برقرار نشد',true);
+  $('#marketRows').innerHTML='<tr><td colspan="6" class="loading-cell">دریافت اطلاعات بازار ناموفق بود. اتصال اینترنت یا محدودیت سرویس داده را بررسی کن و دوباره تلاش کن.</td></tr>';
+  $('#marketCount').textContent='داده زنده در دسترس نیست';$('#heroBtcPrice').textContent='—';$('#heroBtcChange').textContent='—';
+ }finally{loading=false;$('#loadMore').disabled=false;$('#loadMore').textContent='نمایش دارایی‌های بیشتر ↓'}
+}
+$('#marketSearch').addEventListener('input',render);
+$('#loadMore').addEventListener('click',()=>load());
+$('#refreshMarkets').addEventListener('click',()=>load(true));
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));
+$('#marketRows').addEventListener('click',e=>{
+ const f=e.target.closest('[data-fav]');
+ if(f){favorites.has(f.dataset.fav)?favorites.delete(f.dataset.fav):favorites.add(f.dataset.fav);localStorage.setItem('nova-favorites',JSON.stringify([...favorites]));render();return}
+ const d=e.target.closest('[data-detail]');
+ if(d){const m=markets.find(x=>x.id===d.dataset.detail);if(m)showMarketDetail(m)}
+});
+function showMarketDetail(m){
+ const msg='قیمت: '+fmt(m.current_price)+'\nتغییر ۲۴ ساعت: '+Number(m.price_change_percentage_24h||0).toFixed(2)+'%\nارزش بازار: '+compact(m.market_cap)+'\nحجم ۲۴ ساعت: '+compact(m.total_volume)+'\n\nاین نسخه امکان ثبت سفارش یا خریدوفروش واقعی ندارد.';
+ alert(m.name+' ('+m.symbol.toUpperCase()+')\n'+msg);
+}
+$('#marketSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';render()}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('#marketSearch').focus()}});
+function openAuth(intent='login'){
+ authIntent=intent;authStep='identity';$('#modalTitle').textContent=intent==='signup'?'ایجاد حساب NOVA':'ورود به NOVA';
+ $('#authMessage').textContent='برای دریافت کد تأیید، ایمیل یا شماره موبایل خود را وارد کنید.';
+ $('#otpArea').hidden=true;$('#identity').disabled=false;$('#identity').required=true;$('#identity').value='';
+ $('#authSubmit').textContent='ارسال کد تأیید';$('#authSubmit').disabled=false;$('#identity').focus();
+ $('#authModal').classList.add('open');document.body.style.overflow='hidden';
+}
+function closeAuth(){$('#authModal').classList.remove('open');document.body.style.overflow=''}
+$('#signupBtn').addEventListener('click',()=>openAuth('signup'));
+$('#heroSignup').addEventListener('click',()=>openAuth('signup'));
+$('#loginBtn').addEventListener('click',()=>openAuth('login'));
+$('#closeModal').addEventListener('click',closeAuth);
+$('#authModal').addEventListener('click',e=>{if(e.target.id==='authModal')closeAuth()});
+document.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click',()=>{
+ authChannel=b.dataset.method;authStep='identity';
+ document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('active',x===b));
+ $('#identityLabel').textContent=authChannel==='phone'?'شماره موبایل':'آدرس ایمیل';
+ $('#identity').type=authChannel==='phone'?'tel':'email';
+ $('#identity').autocomplete=authChannel==='phone'?'tel':'email';
+ $('#identity').placeholder=authChannel==='phone'?'مثلاً 09123456789':'name@example.com';
+ $('#identity').value='';$('#otpArea').hidden=true;$('#identity').disabled=false;$('#identity').required=true;
+ $('#authSubmit').textContent='ارسال کد تأیید';
+ $('#authMessage').textContent='کد یک‌بارمصرف به این شناسه ارسال می‌شود؛ هرگز آن را در اختیار دیگران قرار ندهید.';
+}));
+async function api(path,body){
+ const res=await fetch(API_BASE+'/api'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'include',body:body?JSON.stringify(body):undefined});
+ const data=await res.json().catch(()=>({error:'پاسخ سرور قابل خواندن نیست.'}));
+ if(!res.ok)throw Error(data.error||'درخواست ناموفق بود.');
+ return data;
+}
+$('#authForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('#authSubmit');button.disabled=true;
+ try{
+  if(authStep==='identity'){
+   const identity=$('#identity').value.trim();
+   const data=await api('/auth/request-otp',{channel:authChannel,identity});
+   authStep='otp';$('#identity').disabled=true;$('#otpArea').hidden=false;$('#otpCode').required=true;$('#otpCode').focus();
+   button.textContent='تأیید و ورود';$('#authMessage').textContent=data.message||'اگر اطلاعات معتبر باشد، کد تأیید ارسال شده است.';
+  }else{
+   const identity=$('#identity').value.trim(),code=$('#otpCode').value.trim();
+   const data=await api('/auth/verify-otp',{channel:authChannel,identity,code});
+   currentUser=data.user;closeAuth();updateAccountUI();alert('ورود با موفقیت انجام شد.');
+  }
+ }catch(err){$('#authMessage').textContent=err.message;$('#authMessage').classList.add('auth-error')}
+ finally{button.disabled=false}
+});
+function updateAccountUI(){
+ const login=$('#loginBtn'),signup=$('#signupBtn');
+ if(currentUser){login.textContent=currentUser.email||currentUser.phone||'حساب من';login.onclick=()=>{alert('حساب کاربری\nشناسه: '+(currentUser.email||currentUser.phone)+'\n\nبخش کیف پول و معاملات پس از راه‌اندازی زیرساخت مالی فعال می‌شود.')};signup.textContent='خروج';signup.onclick=logout}
+ else{login.textContent='ورود';login.onclick=()=>openAuth('login');signup.textContent='ایجاد حساب ←';signup.onclick=()=>openAuth('signup')}
+}
+async function logout(){try{await api('/auth/logout',{})}catch{}currentUser=null;updateAccountUI();alert('از حساب خارج شدید.')}
+async function checkSession(){try{const data=await api('/auth/me');currentUser=data.user;updateAccountUI()}catch{}}
+$('#mobileMenu').addEventListener('click',()=>$('#mainNav').classList.toggle('open'));
+document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
+$('#themeBtn').addEventListener('click',()=>{document.body.classList.toggle('soft-theme');localStorage.setItem('nova-soft-theme',document.body.classList.contains('soft-theme')?'1':'0')});
+if(localStorage.getItem('nova-soft-theme')==='1')document.body.classList.add('soft-theme');
+checkSession();load(true);
