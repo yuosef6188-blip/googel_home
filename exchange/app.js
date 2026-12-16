@@ -5,6 +5,29 @@ const favorites=new Set(JSON.parse(localStorage.getItem('nova-favorites')||'[]')
 const fmt=n=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:n<1?6:2});
 const compact=n=>n==null?'—':'$'+Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ensureToastHost(){
+ let host=document.getElementById('novaToastHost');
+ if(!host){host=document.createElement('div');host.id='novaToastHost';host.className='nova-toast-host';host.setAttribute('aria-live','polite');host.setAttribute('aria-relevant','additions');document.body.appendChild(host)}
+ return host;
+}
+function showToast(message,type='info',duration=4200){
+ const host=ensureToastHost(),labels={success:'عملیات موفق',error:'خطا',warning:'توجه',info:'اطلاع‌رسانی'},icons={success:'✓',error:'!',warning:'⚠',info:'i'};
+ const item=document.createElement('section');item.className='nova-toast nova-toast-'+type;item.setAttribute('role',type==='error'?'alert':'status');
+ const head=document.createElement('div');head.className='nova-toast-head';
+ const icon=document.createElement('span');icon.className='nova-toast-icon';icon.textContent=icons[type]||icons.info;
+ const title=document.createElement('strong');title.textContent=labels[type]||labels.info;
+ const close=document.createElement('button');close.type='button';close.className='nova-toast-close';close.setAttribute('aria-label','بستن پیام');close.textContent='×';
+ head.append(icon,title,close);
+ const body=document.createElement('p');body.className='nova-toast-message';body.textContent=String(message);
+ const progress=document.createElement('span');progress.className='nova-toast-progress';item.append(head,body,progress);host.appendChild(item);
+ let timer=setTimeout(remove,duration);
+ function remove(){clearTimeout(timer);item.classList.add('is-leaving');setTimeout(()=>item.remove(),260)}
+ close.addEventListener('click',remove);
+ item.addEventListener('mouseenter',()=>{clearTimeout(timer);progress.style.animationPlayState='paused'});
+ item.addEventListener('mouseleave',()=>{progress.style.animationPlayState='running';timer=setTimeout(remove,1200)});
+ requestAnimationFrame(()=>item.classList.add('is-visible'));
+ return item;
+}
 function setStatus(message,error=false){const el=$('#marketStatus');el.classList.toggle('error',error);el.innerHTML='<i></i> '+esc(message)}
 function render(){
  const q=$('#marketSearch').value.trim().toLowerCase();
@@ -44,7 +67,7 @@ $('#marketRows').addEventListener('click',e=>{
 });
 function showMarketDetail(m){
  const msg='قیمت: '+fmt(m.current_price)+'\nتغییر ۲۴ ساعت: '+Number(m.price_change_percentage_24h||0).toFixed(2)+'%\nارزش بازار: '+compact(m.market_cap)+'\nحجم ۲۴ ساعت: '+compact(m.total_volume)+'\n\nاین نسخه امکان ثبت سفارش یا خریدوفروش واقعی ندارد.';
- alert(m.name+' ('+m.symbol.toUpperCase()+')\n'+msg);
+ showToast(m.name+' ('+m.symbol.toUpperCase()+')\n'+msg,'info',6500);
 }
 $('#marketSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('#marketSearch').focus()}});
@@ -83,7 +106,7 @@ function updateAccountUI(){
  const login=$('#loginBtn'),signup=$('#signupBtn');
  if(currentUser){
   login.textContent=currentUser.email||currentUser.phone||'حساب من';
-  login.onclick=()=>alert('حساب آزمایشی فعال است\\nشناسه: '+(currentUser.email||currentUser.phone)+'\\nوضعیت: تأیید قالب اطلاعات (بدون اثبات مالکیت)\\n\\nامکانات بازار و علاقه‌مندی‌ها در دسترس هستند. خریدوفروش و کیف پول واقعی در این نمونه‌کار فعال نیستند.');
+  login.onclick=()=>showToast('حساب آزمایشی فعال است\nشناسه: '+(currentUser.email||currentUser.phone)+'\nوضعیت: تأیید قالب اطلاعات (بدون اثبات مالکیت)\n\nامکانات بازار و علاقه‌مندی‌ها در دسترس هستند. خریدوفروش و کیف پول واقعی در این نمونه‌کار فعال نیستند.','info',6500);
   signup.textContent='خروج';signup.onclick=logout;
  }else{
   login.textContent='ورود';login.onclick=()=>openAuth('login');
@@ -115,12 +138,12 @@ $('#authForm').addEventListener('submit',e=>{
   localStorage.setItem('nova-demo-session',JSON.stringify(currentUser));
   $('#authMessage').classList.remove('auth-error');
   closeAuth();updateAccountUI();
-  alert('✓ اطلاعات از نظر قالب معتبر است.\\nحساب آزمایشی شما فعال شد.\\n\\nتوجه: بدون کد یا پیام تأیید، مالکیت شماره یا ایمیل اثبات نشده است.');
+  showToast('اطلاعات از نظر قالب معتبر است.\nحساب آزمایشی شما فعال شد.\n\nتوجه: بدون کد یا پیام تأیید، مالکیت شماره یا ایمیل اثبات نشده است.','success',6000);
  }catch(err){
   $('#authMessage').textContent=err.message;$('#authMessage').classList.add('auth-error');
  }finally{button.disabled=false}
 });
-function logout(){currentUser=null;localStorage.removeItem('nova-demo-session');updateAccountUI();alert('از حساب آزمایشی خارج شدید.')}
+function logout(){currentUser=null;localStorage.removeItem('nova-demo-session');updateAccountUI();showToast('از حساب آزمایشی خارج شدید.','success')}
 function checkSession(){
  try{currentUser=JSON.parse(localStorage.getItem('nova-demo-session')||'null')}catch{currentUser=null}
  updateAccountUI();
@@ -177,34 +200,34 @@ $('#tradeAmount').addEventListener('input',updateTradeQuote);
 $('#submitTrade').addEventListener('click',()=>{
  if(!requireDemoAccount())return;
  const m=selectedTradeCoin(),amount=Number($('#tradeAmount').value),price=Number(m?.current_price||0);
- if(!m||!price)return alert('قیمت این دارایی در حال حاضر در دسترس نیست.');
- if(!Number.isFinite(amount)||amount<=0)return alert('مقدار معتبر وارد کنید.');
+ if(!m||!price)return showToast('قیمت این دارایی در حال حاضر در دسترس نیست.','warning');
+ if(!Number.isFinite(amount)||amount<=0)return showToast('مقدار معتبر وارد کنید.','warning');
  const ledger=getLedger(),symbol=m.symbol.toUpperCase(),value=amount*price,fee=value*.001;
  ledger.balances.USDT??=DEMO_START_USDT;ledger.balances[symbol]??=0;
  if(tradeSide==='buy'){
-  if(ledger.balances.USDT<value+fee)return alert('موجودی مجازی USDT کافی نیست.');
+  if(ledger.balances.USDT<value+fee)return showToast('موجودی مجازی USDT کافی نیست.','error');
   ledger.balances.USDT-=value+fee;ledger.balances[symbol]+=amount;
  }else{
-  if(ledger.balances[symbol]<amount)return alert('موجودی مجازی این ارز کافی نیست.');
+  if(ledger.balances[symbol]<amount)return showToast('موجودی مجازی این ارز کافی نیست.','error');
   ledger.balances[symbol]-=amount;ledger.balances.USDT+=value-fee;
  }
  ledger.orders.unshift({id:'NOVA-'+Date.now(),side:tradeSide,symbol,name:m.name,amount,price,value,fee,time:new Date().toISOString()});
  ledger.orders=ledger.orders.slice(0,100);saveLedger(ledger);
  $('#tradeAmount').value='';updateTradeQuote();
- alert('معامله آزمایشی با موفقیت ثبت شد. هیچ دارایی واقعی منتقل نشده است.');
+ showToast('معامله آزمایشی با موفقیت ثبت شد. هیچ دارایی واقعی منتقل نشده است.','success',5000);
 });
 function demoWalletMovement(kind){
  if(!requireDemoAccount())return;
  const raw=prompt(kind==='deposit'?'مبلغ افزایش موجودی آزمایشی به USDT را وارد کنید:':'مبلغ برداشت آزمایشی به USDT را وارد کنید:');
  if(raw===null)return;
  const amount=Number(normalizeDigits(raw).replace(/,/g,'').trim());
- if(!Number.isFinite(amount)||amount<=0||amount>1000000)return alert('مبلغ معتبر بین ۰ تا ۱٬۰۰۰٬۰۰۰ وارد کنید.');
+ if(!Number.isFinite(amount)||amount<=0||amount>1000000)return showToast('مبلغ معتبر بین ۰ تا ۱٬۰۰۰٬۰۰۰ وارد کنید.','warning');
  const ledger=getLedger();ledger.balances.USDT??=DEMO_START_USDT;
- if(kind==='withdraw'&&ledger.balances.USDT<amount)return alert('موجودی مجازی USDT کافی نیست.');
+ if(kind==='withdraw'&&ledger.balances.USDT<amount)return showToast('موجودی مجازی USDT کافی نیست.','error');
  ledger.balances.USDT+=kind==='deposit'?amount:-amount;
  ledger.orders.unshift({id:'NOVA-'+Date.now(),side:kind==='deposit'?'deposit':'withdraw',symbol:'USDT',name:'USDT',amount,price:1,value:amount,fee:0,time:new Date().toISOString()});
  ledger.orders=ledger.orders.slice(0,100);saveLedger(ledger);renderWallet();
- alert(kind==='deposit'?'افزایش موجودی آزمایشی ثبت شد.':'برداشت آزمایشی ثبت شد. هیچ پول واقعی جابه‌جا نشده است.');
+ showToast(kind==='deposit'?'افزایش موجودی آزمایشی ثبت شد.':'برداشت آزمایشی ثبت شد. هیچ پول واقعی جابه‌جا نشده است.','success',5000);
 }
 $('#demoDeposit').addEventListener('click',()=>demoWalletMovement('deposit'));
 $('#demoWithdraw').addEventListener('click',()=>demoWalletMovement('withdraw'));
