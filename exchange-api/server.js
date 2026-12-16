@@ -75,7 +75,7 @@ async function sendOtp(identity,channel,code){
  }
  if(!process.env.KAVENEGAR_API_KEY||!process.env.KAVENEGAR_TEMPLATE) throw Error('SMS_NOT_CONFIGURED');
  const url='https://api.kavenegar.com/v1/'+encodeURIComponent(process.env.KAVENEGAR_API_KEY)+'/verify/lookup.json';
- const body=new URLSearchParams({receptor:identity.replace('+',''),token:code,template:process.env.KAVENEGAR_TEMPLATE});
+ const body=new URLSearchParams({receptor:identity.startsWith('+98')?'0'+identity.slice(3):identity,token:code,template:process.env.KAVENEGAR_TEMPLATE});
  const response=await fetch(url,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body});
  if(!response.ok) throw Error('SMS_PROVIDER_ERROR');
  const data=await response.json();
