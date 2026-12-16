@@ -120,3 +120,15 @@ summary span{color:#078b78!important}
 .auth-switch button.active{background:#d8f4eb!important;color:#087f6c!important}
 .auth-modal input{background:#f7fbfc!important;color:#183247!important;border-color:#cbdfe4!important}
 @media(hover:hover){.service-card:hover{border-color:#83d6c3!important;box-shadow:0 18px 40px #24556b20!important}}
+
+/* OTP form and account states */
+.auth-modal [hidden]{display:none!important}
+.auth-modal label{display:block;color:#526d80;font-size:12px;margin:12px 0 6px}
+.auth-modal input{width:100%;min-height:44px;border:1px solid #cbdfe4;border-radius:10px;padding:10px 12px;outline:none}
+.auth-modal input:focus{border-color:#39cba9;box-shadow:0 0 0 3px #39cba91c}
+.auth-submit{width:100%;margin-top:16px;min-height:44px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-note{line-height:1.9;overflow-wrap:anywhere}
+.auth-error{color:#d34d66!important}
+.coming-soon{display:inline-flex;align-items:center;border-radius:999px;padding:5px 10px;background:#fff2d9;color:#9b6b16;font-size:11px;font-weight:700}
+body.soft-theme .auth-modal{background:#fff!important;color:#183247!important}
