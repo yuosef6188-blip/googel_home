@@ -23,3 +23,36 @@ th{background:#24364d;color:#c0cde0}td{border-top-color:#ffffff12}tbody tr:hover
 .faq-list,details{border-color:#344b67}summary span{color:#69e3c7}.footer{background:#0b1422}
 .auth-modal{background:#1b3048;border-color:#45617e}.auth-switch{background:#122238}.auth-switch button.active{background:#234d50;color:#75ead0}.auth-modal input{background:#122238;border-color:#3b526e}
 @media(hover:hover){.main-nav a:hover,.main-nav a.active{color:#70e7cd}}
+
+/* Strong visual palette override - NOVA Vivid Dark */
+:root{--bg:#111a2b!important;--bg2:#17243a!important;--panel:#1d2e49!important;--panel2:#263b59!important;--line:#3a5273!important;--text:#f7f8ff!important;--muted:#b3c1d5!important;--mint:#62e8c8!important;--mint2:#37c5a7!important;--gold:#ffd477!important;--red:#ff8296!important;--blue:#79c4ff!important;--violet:#b69cff!important;--coral:#ffa18d!important}
+html body{background:radial-gradient(ellipse at 10% 5%,#285d8a55,transparent 35%),radial-gradient(ellipse at 90% 30%,#246c6250,transparent 34%),#111a2b!important;color:#f7f8ff!important}
+.top-notice{background:#1b2b45!important;color:#d4dfef!important}
+.header{background:#121f33f5!important;border-bottom-color:#405777!important}
+.brand-symbol{background:linear-gradient(135deg,#70f0d2,#68bfff)!important;color:#10243a!important}
+.btn-primary{background:linear-gradient(105deg,#65e8c7,#78c5ff)!important;color:#10243a!important;border-color:#65e8c7!important}
+.hero h1 em,.section-title h2 em,.trust-copy h2 em{color:#70e8cf!important;background:none!important;-webkit-text-fill-color:#70e8cf!important}
+.eyebrow,.text-link,.text-btn,.service-card>a{color:#70e8cf!important}
+.dashboard-preview{background:linear-gradient(145deg,#263f60,#192b46)!important;border-color:#49658b!important}
+.quick-stats{border-color:#3a5273!important}
+.stat-icon{background:#263f60!important;border-color:#52739a!important;color:#86caff!important}
+.market-search,.market-table-wrap,.trust-list{background:#1a2a43!important;border-color:#405a7c!important}
+th{background:#2b4160!important;color:#d9e5f5!important}
+td{border-top-color:#344b69!important}
+tbody tr:hover{background:#2a4262!important}
+.market-tab.active,.market-tab:hover{background:#1d594f!important;border-color:#54d9ba!important;color:#85f3d9!important}
+.market-action{background:#1c5a50!important;border-color:#55d9b8!important;color:#a0f7df!important}
+.positive{color:#68edb5!important}.negative{color:#ff879b!important}
+.service-card{background:linear-gradient(145deg,#233a58,#192b44)!important;border-color:#405a7c!important}
+.service-card.featured{background:linear-gradient(145deg,#20534f,#203a58)!important;border-color:#4bc8ad!important}
+.service-icon{background:#23594f!important;color:#85f0d5!important}
+.service-card:nth-child(2) .service-icon{background:#24496c!important;color:#8dccff!important}
+.service-card:nth-child(3) .service-icon{background:#403765!important;color:#c6b2ff!important}
+.service-card:nth-child(4) .service-icon{background:#633f42!important;color:#ffb19f!important}
+.trust-section{border-color:#3a5273!important}
+.start-banner{background:linear-gradient(110deg,#213c5c,#20554f)!important;border-color:#4bc8ad!important}
+.footer{background:#0b1424!important}
+.auth-modal{background:#203653!important;border-color:#55749a!important}
+.auth-switch{background:#14243b!important}
+.auth-switch button.active{background:#245d55!important;color:#a0f7df!important}
+.auth-modal input{background:#14243b!important;border-color:#49658b!important}
