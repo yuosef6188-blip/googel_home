@@ -20,8 +20,6 @@ services:
         generateValue: true
       - key: OTP_SECRET
         generateValue: true
-      - key: ALLOWED_ORIGIN
-        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
