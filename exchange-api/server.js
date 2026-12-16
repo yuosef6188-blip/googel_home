@@ -45,15 +45,6 @@ app.set('trust proxy',1);
 app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"],imgSrc:["'self'","data:","https://coin-images.coingecko.com","https://assets.coingecko.com"],connectSrc:["'self'","https://api.coingecko.com"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"]}}}));
 app.use(express.json({limit:'12kb'}));
 app.use(rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-7',legacyHeaders:false}));
-app.use((req,res,next)=>{
- const origin=process.env.ALLOWED_ORIGIN;
- if(origin && req.headers.origin===origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');}
- res.setHeader('Access-Control-Allow-Headers','Content-Type');
- res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
- if(req.method==='OPTIONS') return res.sendStatus(204);
- next();
-});
-
 const hashOtp=(identity,code)=>crypto.createHmac('sha256',process.env.OTP_SECRET).update(identity+':'+code).digest('hex');
 const safeEqual=(a,b)=>{const x=Buffer.from(a);const y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};
 function normalizeIdentity(value,channel){
