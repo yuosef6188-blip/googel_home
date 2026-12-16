@@ -196,3 +196,58 @@ body.soft-theme body.soft-theme .auth-modal{background:#fff!important;color:#183
 @keyframes novaToastTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(max-width:520px){.nova-toast-host{top:12px;left:16px;width:calc(100vw - 32px)}.nova-toast{padding:13px 14px 15px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.nova-toast,.nova-toast-progress{transition:none!important;animation:none!important}}
+
+
+/* Mobile portrait usability: keep controls visible and make market rows readable without rotation. */
+@media(max-width:700px){
+  .header-actions .icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 35px}
+  .header-actions .btn{display:inline-flex}
+  .header-actions .btn-quiet{display:inline-flex}
+  .header-inner{gap:8px}
+  .brand{gap:7px}
+  .brand-symbol{width:34px;height:34px}
+  .main-nav{z-index:30}
+  .market-table-wrap{overflow:visible;background:transparent;border:0;border-radius:0}
+  .market-table-wrap table{width:100%;min-width:0;border-collapse:separate;border-spacing:0 10px}
+  .market-table-wrap thead{display:none}
+  .market-table-wrap tbody{display:grid;grid-template-columns:1fr;gap:10px}
+  .market-table-wrap tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+  .market-table-wrap tbody td{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:4px 0;border:0;font-size:10px;text-align:left}
+  .market-table-wrap tbody td:first-child{grid-column:1/-1;justify-content:flex-start;border-bottom:1px solid var(--line);padding-bottom:9px}
+  .market-table-wrap tbody td:nth-child(2)::before{content:"قیمت"}
+  .market-table-wrap tbody td:nth-child(3)::before{content:"تغییر ۲۴ ساعت"}
+  .market-table-wrap tbody td:nth-child(4)::before{content:"ارزش بازار"}
+  .market-table-wrap tbody td:nth-child(5)::before{content:"حجم ۲۴ ساعت"}
+  .market-table-wrap tbody td:nth-child(2)::before,
+  .market-table-wrap tbody td:nth-child(3)::before,
+  .market-table-wrap tbody td:nth-child(4)::before,
+  .market-table-wrap tbody td:nth-child(5)::before{color:var(--muted);font-size:9px;white-space:nowrap}
+  .market-table-wrap tbody td:nth-child(6){grid-column:1/-1;justify-content:stretch}
+  .market-table-wrap tbody td:nth-child(6) .market-action{width:100%;min-height:36px}
+  .market-table-wrap .loading-cell{display:block;grid-column:1/-1;text-align:center}
+  .market-toolbar{min-width:0}
+  .market-tabs{max-width:100%;padding-bottom:3px}
+  .market-search{min-width:0}
+  .market-footer .btn,.market-footer .text-btn{min-height:36px}
+  .modal-backdrop{padding:10px;align-items:center}
+  .feature-modal,.auth-modal{width:100%;max-width:520px;max-height:calc(100dvh - 20px);overflow-y:auto;padding:18px}
+  .wallet-actions{flex-wrap:wrap}
+  .wallet-actions .btn{min-width:0;flex:1}
+}
+@media(max-width:390px){
+  .header-inner{padding:0 9px;gap:5px}
+  .brand-word{font-size:14px;letter-spacing:1px}
+  .brand-word small{font-size:6px;letter-spacing:1.5px}
+  .header-actions{gap:4px}
+  .header-actions .btn{padding:6px 7px;font-size:8px}
+  .header-actions .icon-btn,.mobile-menu{width:32px;height:34px;flex-basis:32px}
+  .header-actions .btn-quiet{display:none}
+  .hero h1{font-size:30px}
+  .market-table-wrap tbody tr{padding:10px;gap:7px 9px}
+  .market-table-wrap tbody td{font-size:9px}
+  .market-table-wrap tbody td:nth-child(2)::before,
+  .market-table-wrap tbody td:nth-child(3)::before,
+  .market-table-wrap tbody td:nth-child(4)::before,
+  .market-table-wrap tbody td:nth-child(5)::before{font-size:8px}
+  .wallet-actions{flex-direction:column}
+}
